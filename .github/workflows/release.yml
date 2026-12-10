@@ -6,6 +6,11 @@ on:
   push:
     tags:
       - "[0-9]+.[0-9]+.[0-9]+*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Numero de version a publier (identique a celui de manifest.json)"
+        required: true
 
 permissions:
   contents: write
@@ -24,15 +29,18 @@ jobs:
       - run: npm run build
       - name: Verifier que l etiquette correspond a la version du plugin
         run: |
+          TAG="${{ inputs.version || github.ref_name }}"
           V=$(node -p "require('./manifest.json').version")
-          if [ "$V" != "${GITHUB_REF_NAME}" ]; then
-            echo "L'etiquette ${GITHUB_REF_NAME} ne correspond pas a manifest.json (${V})"
+          if [ "$V" != "$TAG" ]; then
+            echo "La version ${TAG} ne correspond pas a manifest.json (${V})"
             exit 1
           fi
       - name: Creer la publication
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" main.js manifest.json styles.css \
-            --title "Needle in a haystack ${GITHUB_REF_NAME}" \
+          TAG="${{ inputs.version || github.ref_name }}"
+          gh release create "${TAG}" main.js manifest.json styles.css \
+            --target "${GITHUB_SHA}" \
+            --title "Needle in a haystack ${TAG}" \
             --generate-notes
