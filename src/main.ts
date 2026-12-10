@@ -1,6 +1,9 @@
 import { addIcon, Notice, Plugin, TFile, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
 import { SearchEngine } from "./core/engine";
+import { FAVORITES_FILE, parseFavorites, pushHistory, serializeFavorites, type SavedSearch } from "./core/favorites";
+import { describeShort } from "./ui/describe";
 import type { UiHost, UiState } from "./ui/host";
+import { s as ui } from "./ui/strings";
 import { TextCache } from "./obsidian/cache";
 import { setLanguage, t } from "./obsidian/i18n";
 import { VaultIndexer } from "./obsidian/indexer";
@@ -89,11 +92,14 @@ export default class NeedlePlugin extends Plugin {
       engine: this.engine,
       defaultJoin: () => this.settings.defaultJoin,
       maxResults: () => this.settings.maxResults,
-      saved: () => this.settings.savedSearches,
-      setSaved: async (list) => {
-        this.settings.savedSearches = list;
-        await this.saveSettings();
+      history: () => this.settings.history,
+      pushHistory: (entry) => {
+        this.settings.history = pushHistory(this.settings.history, entry);
+        void this.saveSettings();
       },
+      favorites: () => this.readFavorites(),
+      saveFavorite: (entry) => this.updateFavorites((list) => [...list.filter((x) => x.name !== entry.name), entry]),
+      removeFavorite: (name) => this.updateFavorites((list) => list.filter((x) => x.name !== name)),
       open: (path, newTab) => this.openPath(path, newTab),
       openGraph: (path, depth, state) => void this.openGraph(path, depth, state),
       exportBase: (content, name) => this.exportBase(content, name),
@@ -133,7 +139,7 @@ export default class NeedlePlugin extends Plugin {
 
   private async detach(state: UiState): Promise<void> {
     const leaf = this.app.workspace.openPopoutLeaf();
-    await leaf.setViewState({ type: SEARCH_TYPE, active: true, state: { query: state.query, conditions: state.conditions, sort: state.sort } });
+    await leaf.setViewState({ type: SEARCH_TYPE, active: true, state: { query: state.query, conditions: state.conditions, sort: state.sort, sortDir: state.sortDir, level: state.level } });
   }
 
   async activateCompact(): Promise<void> {
@@ -142,6 +148,38 @@ export default class NeedlePlugin extends Plugin {
     if (!leaf) return;
     await leaf.setViewState({ type: COMPACT_TYPE, active: true });
     void this.app.workspace.revealLeaf(leaf);
+  }
+
+  private favoritesPath(): string {
+    const folder = this.settings.favoritesFolder.trim().replace(/^\/+|\/+$/g, ``);
+    return (folder ? folder + `/` : ``) + FAVORITES_FILE;
+  }
+
+  private async readFavorites(): Promise<SavedSearch[]> {
+    const file = this.app.vault.getAbstractFileByPath(this.favoritesPath());
+    if (!(file instanceof TFile)) return [];
+    return parseFavorites(await this.app.vault.read(file));
+  }
+
+  private favQueue: Promise<void> = Promise.resolve();
+
+  /** Relit le fichier, applique la modification, le reecrit. Les ecritures sont executees une par une. */
+  private updateFavorites(change: (list: SavedSearch[]) => SavedSearch[]): Promise<void> {
+    const run = async () => {
+      const list = change(await this.readFavorites());
+      const text = serializeFavorites(list, (c) => describeShort(c), { title: ui(`favFileTitle`), text: ui(`favFileText`), level: ui(`favFileLevel`), criteria: ui(`favFileCrit`), hint: ui(`favFileHint`) });
+      const path = this.favoritesPath();
+      const existing = this.app.vault.getAbstractFileByPath(path);
+      if (existing instanceof TFile) {
+        await this.app.vault.modify(existing, text);
+        return;
+      }
+      const dir = path.includes(`/`) ? path.slice(0, path.lastIndexOf(`/`)) : ``;
+      if (dir && !this.app.vault.getAbstractFileByPath(dir)) await this.app.vault.createFolder(dir);
+      await this.app.vault.create(path, text);
+    };
+    this.favQueue = this.favQueue.then(run, run);
+    return this.favQueue;
   }
 
   private async exportBase(content: string, name: string): Promise<void> {
@@ -173,7 +211,8 @@ export default class NeedlePlugin extends Plugin {
   async loadSettings(): Promise<void> {
     const saved = (await this.loadData()) as Partial<NeedleSettings> | null;
     this.settings = { ...DEFAULT_SETTINGS, ...(saved ?? {}) };
-    if (!Array.isArray(this.settings.savedSearches)) this.settings.savedSearches = [];
+    if (!Array.isArray(this.settings.history)) this.settings.history = [];
+    if (typeof this.settings.favoritesFolder !== `string` || this.settings.favoritesFolder.trim() === ``) this.settings.favoritesFolder = DEFAULT_SETTINGS.favoritesFolder;
   }
 
   async saveSettings(): Promise<void> {

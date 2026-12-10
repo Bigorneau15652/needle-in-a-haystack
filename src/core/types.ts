@@ -55,6 +55,8 @@ export interface Condition {
   field: Field;
   op: Op;
   mode: Mode;
+  /** Pastille desactivee : la ligne est ignoree mais reste affichee. */
+  off?: boolean;
   /** Nom de la propriete, uniquement pour le champ property */
   key?: string;
   value?: string;
@@ -78,13 +80,18 @@ export interface Hit {
   snippet: Snippet;
 }
 
-export type SortKey = `relevance` | `modified` | `created` | `name`;
+export type SortKey = `relevance` | `modified` | `created` | `name` | `size` | `ext`;
+export type SortDir = `asc` | `desc`;
+/** Niveau de comparaison du texte saisi : contient, mot entier sans casse, mot entier avec casse. */
+export type TextLevel = `contains` | `is` | `isExact`;
 
 export interface SearchRequest {
   query: string;
   conditions: Condition[];
   limit?: number;
   sort?: SortKey;
+  sortDir?: SortDir;
+  textLevel?: TextLevel;
 }
 
 export interface SearchResponse {

@@ -1,16 +1,15 @@
 import type { SearchEngine } from "../core/engine";
-import type { Condition, SortKey } from "../core/types";
+import type { SavedSearch } from "../core/favorites";
+import type { Condition, SortDir, SortKey, TextLevel } from "../core/types";
 
-export interface SavedSearch {
-  name: string;
-  query: string;
-  conditions: Condition[];
-}
+export type { SavedSearch };
 
 export interface UiState {
   query: string;
   conditions: Condition[];
   sort: SortKey;
+  sortDir?: SortDir;
+  level: TextLevel;
 }
 
 /** Ce dont l interface a besoin ; Obsidian le fournit, les tests le simulent. */
@@ -18,8 +17,13 @@ export interface UiHost {
   engine: SearchEngine;
   defaultJoin: () => `OR` | `AND`;
   maxResults: () => number;
-  saved: () => SavedSearch[];
-  setSaved: (list: SavedSearch[]) => Promise<void>;
+  /** Les 10 dernieres recherches (sans nom). */
+  history: () => SavedSearch[];
+  pushHistory: (entry: SavedSearch) => void;
+  /** Favoris, lus dans le fichier .md choisi dans les reglages. */
+  favorites: () => Promise<SavedSearch[]>;
+  saveFavorite: (entry: SavedSearch) => Promise<void>;
+  removeFavorite: (name: string) => Promise<void>;
   open: (path: string, newTab: boolean) => void;
   openGraph: (path: string, depth: number, state: UiState) => void;
   exportBase: (content: string, name: string) => Promise<void>;
@@ -30,5 +34,5 @@ export interface UiHost {
 }
 
 export function emptyState(): UiState {
-  return { query: ``, conditions: [], sort: `relevance` };
+  return { query: ``, conditions: [], sort: `relevance`, level: `contains` };
 }

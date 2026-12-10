@@ -169,6 +169,7 @@ export function groupConditions(conditions: Condition[]): { clauses: Condition[]
   const clauses: Condition[][] = [];
   const negatives: Condition[] = [];
   for (const c of conditions) {
+    if (c.off) continue;
     if (c.mode === `NOT`) negatives.push(c);
     else if (c.mode === `OR` && clauses.length > 0) clauses[clauses.length - 1].push(c);
     else clauses.push([c]);
