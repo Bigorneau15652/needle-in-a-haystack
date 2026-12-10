@@ -1,0 +1,97 @@
+type Dict = Record<string, string>;
+
+const fr: Dict = {
+  openSearch: `Ouvrir la recherche`,
+  reindex: `Reconstruire l’index de recherche`,
+  placeholder: `Rechercher dans le titre, le contenu et les propriétés`,
+  noResult: `Aucun résultat`,
+  results: `résultats`,
+  result: `résultat`,
+  on: `sur`,
+  files: `fichiers`,
+  indexing: `Indexation`,
+  indexDone: `Index prêt`,
+  hintNavigate: `naviguer`,
+  hintOpen: `ouvrir`,
+  hintNewTab: `nouvel onglet`,
+  setExcluded: `Dossiers exclus`,
+  setExcludedDesc: `Un dossier par ligne. Les fichiers de ces dossiers ne sont pas indexés.`,
+  setDocs: `Indexer le contenu des documents`,
+  setDocsDesc: `PDF, Word, Excel et PowerPoint. Désactivé : seuls les noms de ces fichiers sont recherchés.`,
+  setDocsMobile: `Indexer les documents sur mobile`,
+  setDocsMobileDesc: `Peut ralentir et consommer de la batterie. Désactivé par défaut.`,
+  setNames: `Rechercher aussi les autres fichiers par leur nom`,
+  setNamesDesc: `Images et autres pièces jointes : indexés par nom, dossier et date uniquement.`,
+  setMaxSize: `Taille maximale d’un document indexé (Mo)`,
+  setMaxResults: `Nombre maximal de résultats affichés`,
+  setJoin: `Combinaison par défaut de plusieurs valeurs d’un même filtre`,
+  setJoinDesc: `OU : un document qui a l’un des tags choisis est retenu. ET : il doit avoir tous les tags.`,
+  setLang: `Langue de l’interface`,
+  setLangAuto: `Automatique (langue d’Obsidian)`,
+  setRebuild: `Reconstruire l’index`,
+  setRebuildDesc: `Relit tous les fichiers. Utile après un changement de réglage.`,
+  setClear: `Vider le cache`,
+  setClearDesc: `Supprime le texte mémorisé des documents. Il sera relu à la prochaine indexation.`,
+  btnRebuild: `Reconstruire`,
+  btnClear: `Vider`,
+  cacheCleared: `Cache vidé`,
+};
+
+const en: Dict = {
+  openSearch: `Open search`,
+  reindex: `Rebuild the search index`,
+  placeholder: `Search titles, contents and properties`,
+  noResult: `No result`,
+  results: `results`,
+  result: `result`,
+  on: `of`,
+  files: `files`,
+  indexing: `Indexing`,
+  indexDone: `Index ready`,
+  hintNavigate: `navigate`,
+  hintOpen: `open`,
+  hintNewTab: `new tab`,
+  setExcluded: `Excluded folders`,
+  setExcludedDesc: `One folder per line. Files in these folders are not indexed.`,
+  setDocs: `Index the content of documents`,
+  setDocsDesc: `PDF, Word, Excel and PowerPoint. Off: only the names of these files are searched.`,
+  setDocsMobile: `Index documents on mobile`,
+  setDocsMobileDesc: `May slow things down and use battery. Off by default.`,
+  setNames: `Also search other files by name`,
+  setNamesDesc: `Images and other attachments: indexed by name, folder and date only.`,
+  setMaxSize: `Maximum size of an indexed document (MB)`,
+  setMaxResults: `Maximum number of results shown`,
+  setJoin: `Default combination of several values of one filter`,
+  setJoinDesc: `OR: a document with any of the chosen tags is kept. AND: it must have all the tags.`,
+  setLang: `Interface language`,
+  setLangAuto: `Automatic (Obsidian language)`,
+  setRebuild: `Rebuild the index`,
+  setRebuildDesc: `Reads every file again. Useful after changing a setting.`,
+  setClear: `Clear the cache`,
+  setClearDesc: `Removes the stored text of documents. It will be read again at the next indexing.`,
+  btnRebuild: `Rebuild`,
+  btnClear: `Clear`,
+  cacheCleared: `Cache cleared`,
+};
+
+let forced: `auto` | `fr` | `en` = `auto`;
+
+export function setLanguage(lang: `auto` | `fr` | `en`): void {
+  forced = lang;
+}
+
+function current(): `fr` | `en` {
+  if (forced !== `auto`) return forced;
+  let l = ``;
+  try {
+    l = window.localStorage.getItem(`language`) ?? navigator.language ?? ``;
+  } catch {
+    l = navigator.language ?? ``;
+  }
+  return l.toLowerCase().startsWith(`fr`) ? `fr` : `en`;
+}
+
+export function t(key: string): string {
+  const d = current() === `fr` ? fr : en;
+  return d[key] ?? en[key] ?? key;
+}

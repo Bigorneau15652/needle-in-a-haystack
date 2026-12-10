@@ -1,0 +1,31 @@
+{
+  "name": "needle-in-a-haystack",
+  "version": "0.1.0",
+  "description": "Moteur de recherche avance pour Obsidian : nom, date, signet, tag, propriete, liens, documents PDF Word Excel.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production && node scripts/dist.mjs",
+    "test": "vitest run",
+    "bench": "vitest run tests/perf.test.ts"
+  },
+  "keywords": [
+    "obsidian",
+    "plugin",
+    "search",
+    "recherche"
+  ],
+  "author": "Bigorneau15652",
+  "license": "MIT",
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "minisearch": "^7.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.25.0",
+    "obsidian": "latest",
+    "typescript": "^5.6.0",
+    "vitest": "^3.0.0"
+  }
+}

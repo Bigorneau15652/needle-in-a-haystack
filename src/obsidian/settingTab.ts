@@ -1,0 +1,127 @@
+import { PluginSettingTab, Setting, Notice, type App } from "obsidian";
+import { setLanguage, t } from "./i18n";
+import type NeedlePlugin from "../main";
+
+export class NeedleSettingTab extends PluginSettingTab {
+  constructor(
+    app: App,
+    private readonly plugin: NeedlePlugin,
+  ) {
+    super(app, plugin);
+  }
+
+  display(): void {
+    const { containerEl } = this;
+    containerEl.empty();
+    const s = this.plugin.settings;
+
+    new Setting(containerEl)
+      .setName(t(`setLang`))
+      .addDropdown((d) =>
+        d
+          .addOption(`auto`, t(`setLangAuto`))
+          .addOption(`fr`, `Français`)
+          .addOption(`en`, `English`)
+          .setValue(s.language)
+          .onChange(async (v) => {
+            s.language = v as typeof s.language;
+            setLanguage(s.language);
+            await this.plugin.saveSettings();
+            this.display();
+          }),
+      );
+
+    new Setting(containerEl)
+      .setName(t(`setExcluded`))
+      .setDesc(t(`setExcludedDesc`))
+      .addTextArea((a) =>
+        a.setValue(s.excludedFolders.join(`\n`)).onChange(async (v) => {
+          s.excludedFolders = v.split(/\r?\n/).map((x) => x.trim()).filter((x) => x.length > 0);
+          await this.plugin.saveSettings();
+        }),
+      );
+
+    new Setting(containerEl)
+      .setName(t(`setDocs`))
+      .setDesc(t(`setDocsDesc`))
+      .addToggle((tg) =>
+        tg.setValue(s.indexDocuments).onChange(async (v) => {
+          s.indexDocuments = v;
+          await this.plugin.saveSettings();
+        }),
+      );
+
+    new Setting(containerEl)
+      .setName(t(`setDocsMobile`))
+      .setDesc(t(`setDocsMobileDesc`))
+      .addToggle((tg) =>
+        tg.setValue(s.indexDocumentsOnMobile).onChange(async (v) => {
+          s.indexDocumentsOnMobile = v;
+          await this.plugin.saveSettings();
+        }),
+      );
+
+    new Setting(containerEl)
+      .setName(t(`setNames`))
+      .setDesc(t(`setNamesDesc`))
+      .addToggle((tg) =>
+        tg.setValue(s.indexOtherFilesByName).onChange(async (v) => {
+          s.indexOtherFilesByName = v;
+          await this.plugin.saveSettings();
+        }),
+      );
+
+    new Setting(containerEl)
+      .setName(t(`setMaxSize`))
+      .addText((x) =>
+        x.setValue(String(s.maxFileSizeMB)).onChange(async (v) => {
+          const n = Number(v);
+          if (Number.isFinite(n) && n > 0 && n <= 1000) {
+            s.maxFileSizeMB = n;
+            await this.plugin.saveSettings();
+          }
+        }),
+      );
+
+    new Setting(containerEl)
+      .setName(t(`setMaxResults`))
+      .addText((x) =>
+        x.setValue(String(s.maxResults)).onChange(async (v) => {
+          const n = Math.floor(Number(v));
+          if (Number.isFinite(n) && n >= 10 && n <= 1000) {
+            s.maxResults = n;
+            await this.plugin.saveSettings();
+          }
+        }),
+      );
+
+    new Setting(containerEl)
+      .setName(t(`setJoin`))
+      .setDesc(t(`setJoinDesc`))
+      .addDropdown((d) =>
+        d
+          .addOption(`OR`, `OU`)
+          .addOption(`AND`, `ET`)
+          .setValue(s.defaultJoin)
+          .onChange(async (v) => {
+            s.defaultJoin = v === `AND` ? `AND` : `OR`;
+            await this.plugin.saveSettings();
+          }),
+      );
+
+    new Setting(containerEl)
+      .setName(t(`setRebuild`))
+      .setDesc(t(`setRebuildDesc`))
+      .addButton((b) => b.setButtonText(t(`btnRebuild`)).onClick(() => void this.plugin.rebuild()));
+
+    new Setting(containerEl)
+      .setName(t(`setClear`))
+      .setDesc(t(`setClearDesc`))
+      .addButton((b) =>
+        b.setButtonText(t(`btnClear`)).onClick(async () => {
+          await this.plugin.indexer.clearCache();
+          new Notice(t(`cacheCleared`));
+        }),
+      );
+  }
+}
