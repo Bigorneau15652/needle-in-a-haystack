@@ -17,7 +17,7 @@ const QUICK: Array<{ kind: FilterKind; label: string }> = [
 /** Panneau compact de la barre laterale : simple, sans apercu, texte seulement. */
 export class CompactUI {
   readonly root: HTMLElement;
-  private state: UiState = { query: ``, conditions: [], sort: `relevance` };
+  private state: UiState = { query: ``, conditions: [], sort: `relevance`, level: `contains` };
   private input!: HTMLInputElement;
   private chipsEl!: HTMLElement;
   private infoEl!: HTMLElement;
@@ -52,7 +52,7 @@ export class CompactUI {
     const top = h(`div`, this.root, { cls: `needle-c-top` });
     h(`span`, top, { cls: `needle-c-title`, text: s(`f_name`) === `Nom` ? `Rechercher` : `Search` });
     const adv = h(`button`, top, { cls: `needle-linkbtn is-accent`, text: s(`advanced`), attrs: { type: `button` } });
-    adv.addEventListener(`click`, () => this.host.openAdvanced?.({ query: this.state.query, conditions: [...this.state.conditions], sort: this.state.sort }));
+    adv.addEventListener(`click`, () => this.host.openAdvanced?.({ query: this.state.query, conditions: [...this.state.conditions], sort: this.state.sort, level: this.state.level }));
 
     const bar = h(`div`, this.root, { cls: `needle-c-bar` });
     const mag = h(`span`, bar, { cls: `needle-bar-icon` });

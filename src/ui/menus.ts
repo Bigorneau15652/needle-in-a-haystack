@@ -88,7 +88,7 @@ export class PopoverHost {
     return this.box !== null;
   }
 
-  show(anchor: HTMLElement, build: (box: HTMLElement) => void, width = 300): void {
+  show(anchor: HTMLElement, build: (box: HTMLElement) => void, width = 300, align: `left` | `right` = `left`): void {
     const same = this.anchor === anchor && this.box !== null;
     this.close();
     if (same) return;
@@ -97,7 +97,8 @@ export class PopoverHost {
     const a = anchor.getBoundingClientRect();
     const r = this.root.getBoundingClientRect();
     box.style.width = width + `px`;
-    box.style.left = Math.max(8, Math.min(a.left - r.left, r.width - width - 8)) + `px`;
+    const wanted = align === `right` ? a.right - r.left - width : a.left - r.left;
+    box.style.left = Math.max(8, Math.min(wanted, r.width - width - 8)) + `px`;
     box.style.top = a.bottom - r.top + 6 + `px`;
     this.box = box;
     build(box);
@@ -164,7 +165,7 @@ function listMenu(box: HTMLElement, ctx: MenuCtx, items: Item[], field: Field, o
       if (it.count !== undefined) h(`span`, row, { cls: `needle-pop-count`, text: String(it.count) });
       const act = () => {
         const cur = stateOf(ctx.state().conditions, field, it.value, key);
-        const next = cur === null ? `in` : cur === `in` ? `out` : null;
+        const next = cur === null ? `in` : null;
         applyToggle(ctx, field, op, it.value, next, key);
         render();
       };

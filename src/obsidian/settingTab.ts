@@ -110,6 +110,19 @@ export class NeedleSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName(t(`setFavFolder`))
+      .setDesc(t(`setFavFolderDesc`))
+      .addText((x) =>
+        x
+          .setPlaceholder(`Needle in a haystack`)
+          .setValue(s.favoritesFolder)
+          .onChange(async (v) => {
+            s.favoritesFolder = v.trim().replace(/^\/+|\/+$/g, ``) || `Needle in a haystack`;
+            await this.plugin.saveSettings();
+          }),
+      );
+
+    new Setting(containerEl)
       .setName(t(`setCompact`))
       .setDesc(t(`setCompactDesc`))
       .addButton((b) => b.setButtonText(t(`btnPlace`)).onClick(() => void this.plugin.activateCompact()));

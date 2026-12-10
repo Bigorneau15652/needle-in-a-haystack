@@ -35,6 +35,41 @@ export function parseQuery(query: string): ParsedQuery {
   return { terms, phrases: phrases.filter((p) => p.length > 0) };
 }
 
+function isWordChar(ch: string | undefined): boolean {
+  return ch !== undefined && /[\p{L}\p{N}_]/u.test(ch);
+}
+
+/** Vrai si needle apparait dans hay comme mot entier (ou suite de mots entiers). Sans expression reguliere. */
+export function hasWholeWord(hay: string, needle: string): boolean {
+  if (needle.length === 0) return true;
+  let from = 0;
+  for (;;) {
+    const i = hay.indexOf(needle, from);
+    if (i < 0) return false;
+    const before = i > 0 ? hay[i - 1] : undefined;
+    const after = hay[i + needle.length];
+    if (!isWordChar(before) && !isWordChar(after)) return true;
+    from = i + 1;
+  }
+}
+
+function squash(text: string): string {
+  return text.replace(/\s+/g, ` `);
+}
+
+/** Texte saisi sans les guillemets : une liste d expressions brutes (casse et accents conserves). */
+export function rawNeedles(query: string): string[] {
+  const out: string[] = [];
+  const rest = query
+    .replace(/"([^"]+)"/g, (_m, p: string) => {
+      out.push(squash(p.trim()));
+      return ` `;
+    })
+    .trim();
+  if (rest.length > 0) out.unshift(squash(rest));
+  return out.filter((n) => n.length > 0);
+}
+
 export interface Facets {
   tags: Map<string, number>;
   folders: Map<string, number>;
@@ -164,6 +199,17 @@ export class SearchEngine {
 
     scored = scored.filter(({ doc }) => evaluateConditions(doc, req.conditions, ctx));
 
+    if (req.textLevel && req.textLevel !== `contains` && req.query.trim().length > 0) {
+      const needles = rawNeedles(req.query);
+      const exact = req.textLevel === `isExact`;
+      const wanted = exact ? needles : needles.map(fold);
+      scored = scored.filter(({ doc }) => {
+        const raw = squash(doc.name + `\n` + doc.headings.join(`\n`) + `\n` + doc.content);
+        const hay = exact ? raw : fold(raw);
+        return wanted.every((n) => hasWholeWord(hay, n));
+      });
+    }
+
     if (phrases.length > 0) {
       scored = scored.filter(({ doc }) => {
         const hay = fold(doc.name + `\n` + doc.content);
@@ -184,19 +230,26 @@ export class SearchEngine {
     const limit = req.limit ?? 100;
     const { scored, terms, sort } = this.collect(req);
 
-    scored.sort((a, b) => {
+    const natural: Record<SortKey, `asc` | `desc`> = { relevance: `desc`, modified: `desc`, created: `desc`, name: `asc`, size: `desc`, ext: `asc` };
+    const dir = req.sortDir ?? natural[sort];
+    const asc = (x: { doc: DocRecord; score: number }, y: { doc: DocRecord; score: number }): number => {
       switch (sort) {
         case `modified`:
-          return b.doc.mtime - a.doc.mtime;
+          return x.doc.mtime - y.doc.mtime;
         case `created`:
-          return b.doc.ctime - a.doc.ctime;
+          return x.doc.ctime - y.doc.ctime;
+        case `size`:
+          return x.doc.size - y.doc.size;
+        case `ext`:
+          return x.doc.ext.localeCompare(y.doc.ext) || x.doc.name.localeCompare(y.doc.name, undefined, { sensitivity: `base` });
         case `name`:
-          return a.doc.name.localeCompare(b.doc.name, undefined, { sensitivity: `base` });
+          return x.doc.name.localeCompare(y.doc.name, undefined, { sensitivity: `base` });
         case `relevance`:
         default:
-          return b.score - a.score || b.doc.mtime - a.doc.mtime;
+          return x.score - y.score || x.doc.mtime - y.doc.mtime;
       }
-    });
+    };
+    scored.sort((x, y) => (dir === `asc` ? asc(x, y) : asc(y, x)));
 
     const total = scored.length;
     const hits: Hit[] = scored.slice(0, limit).map(({ doc, score, terms: matched }) => {

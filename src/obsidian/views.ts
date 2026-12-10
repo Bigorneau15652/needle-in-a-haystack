@@ -63,12 +63,12 @@ export class SearchView extends ItemView {
 
   getState(): Record<string, unknown> {
     const st = this.ui?.getState();
-    return st ? { query: st.query, conditions: st.conditions, sort: st.sort } : {};
+    return st ? { query: st.query, conditions: st.conditions, sort: st.sort, sortDir: st.sortDir, level: st.level } : {};
   }
 
   async setState(state: unknown, result: { history: boolean }): Promise<void> {
     const st = state as Partial<UiState> | null;
-    this.pending = st && typeof st.query === `string` ? { query: st.query, conditions: (st.conditions ?? []) as Condition[], sort: st.sort ?? `relevance` } : undefined;
+    this.pending = st && typeof st.query === `string` ? { query: st.query, conditions: (st.conditions ?? []) as Condition[], sort: st.sort ?? `relevance`, sortDir: st.sortDir, level: st.level ?? `contains` } : undefined;
     if (this.ui && this.pending) this.ui.setState(this.pending);
     await super.setState(state, result as never);
   }
