@@ -2,6 +2,11 @@ type Dict = Record<string, string>;
 
 const fr: Dict = {
   openSearch: `Ouvrir la recherche`,
+  openCompact: `Ouvrir le panneau compact dans la barre latérale`,
+  exportDone: `Fichier Bases créé`,
+  setCompact: `Panneau compact`,
+  setCompactDesc: `Place le panneau de recherche simplifié dans la barre latérale gauche. Pour remplacer la recherche d’Obsidian, désactivez aussi le plugin de base « Recherche » dans Paramètres, Modules de base.`,
+  btnPlace: `Placer le panneau`,
   reindex: `Reconstruire l’index de recherche`,
   placeholder: `Rechercher dans le titre, le contenu et les propriétés`,
   noResult: `Aucun résultat`,
@@ -39,6 +44,11 @@ const fr: Dict = {
 
 const en: Dict = {
   openSearch: `Open search`,
+  openCompact: `Open the compact panel in the sidebar`,
+  exportDone: `Bases file created`,
+  setCompact: `Compact panel`,
+  setCompactDesc: `Puts the simplified search panel in the left sidebar. To replace Obsidian's search, also turn off the core plugin "Search" in Settings, Core plugins.`,
+  btnPlace: `Place the panel`,
   reindex: `Rebuild the search index`,
   placeholder: `Search titles, contents and properties`,
   noResult: `No result`,
@@ -80,7 +90,7 @@ export function setLanguage(lang: `auto` | `fr` | `en`): void {
   forced = lang;
 }
 
-function current(): `fr` | `en` {
+export function current(): `fr` | `en` {
   if (forced !== `auto`) return forced;
   let l = ``;
   try {

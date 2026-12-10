@@ -13,6 +13,7 @@ import type {
   Neighborhood,
   SearchRequest,
   SearchResponse,
+  SortKey,
 } from "./types";
 
 export const MAX_CONTENT_CHARS = 400_000;
@@ -139,12 +140,10 @@ export class SearchEngine {
     return { backlinks: this.backlinks, now: Date.now() };
   }
 
-  search(req: SearchRequest): SearchResponse {
-    const t0 = performance.now();
-    const limit = req.limit ?? 100;
+  private collect(req: SearchRequest): { scored: Array<{ doc: DocRecord; score: number; terms: string[] }>; terms: string; sort: SortKey } {
     const ctx = this.context();
     const { terms, phrases } = parseQuery(req.query);
-    const sort = req.sort ?? (terms.length > 0 ? `relevance` : `modified`);
+    const sort: SortKey = req.sort ?? (terms.length > 0 ? `relevance` : `modified`);
 
     let scored: Array<{ doc: DocRecord; score: number; terms: string[] }> = [];
 
@@ -172,6 +171,18 @@ export class SearchEngine {
       });
       for (const s of scored) s.terms = [...s.terms, ...phrases];
     }
+    return { scored, terms, sort };
+  }
+
+  /** Chemins de tous les documents qui correspondent (sans extraits), pour colorer le graphique. */
+  matchingPaths(req: SearchRequest): Set<string> {
+    return new Set(this.collect(req).scored.map((s) => s.doc.path));
+  }
+
+  search(req: SearchRequest): SearchResponse {
+    const t0 = performance.now();
+    const limit = req.limit ?? 100;
+    const { scored, terms, sort } = this.collect(req);
 
     scored.sort((a, b) => {
       switch (sort) {
