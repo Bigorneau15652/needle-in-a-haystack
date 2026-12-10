@@ -1,0 +1,38 @@
+name: Publication
+
+# Se declenche quand on pousse une etiquette de version, par exemple 0.1.0.
+# Les trois fichiers du plugin sont joints a la publication : c'est ce que lit BRAT.
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Verifier que l etiquette correspond a la version du plugin
+        run: |
+          V=$(node -p "require('./manifest.json').version")
+          if [ "$V" != "${GITHUB_REF_NAME}" ]; then
+            echo "L'etiquette ${GITHUB_REF_NAME} ne correspond pas a manifest.json (${V})"
+            exit 1
+          fi
+      - name: Creer la publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" main.js manifest.json styles.css \
+            --title "Needle in a haystack ${GITHUB_REF_NAME}" \
+            --generate-notes
