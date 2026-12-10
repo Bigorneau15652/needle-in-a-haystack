@@ -1,3 +1,5 @@
+import type { SavedSearch } from "../ui/host";
+
 export interface NeedleSettings {
   excludedFolders: string[];
   indexDocuments: boolean;
@@ -7,6 +9,7 @@ export interface NeedleSettings {
   maxResults: number;
   defaultJoin: `OR` | `AND`;
   language: `auto` | `fr` | `en`;
+  savedSearches: SavedSearch[];
 }
 
 export const DEFAULT_SETTINGS: NeedleSettings = {
@@ -18,4 +21,5 @@ export const DEFAULT_SETTINGS: NeedleSettings = {
   maxResults: 100,
   defaultJoin: `OR`,
   language: `auto`,
+  savedSearches: [],
 };

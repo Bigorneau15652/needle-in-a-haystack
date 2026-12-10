@@ -1,18 +1,178 @@
-.needle-modal { width: min(1100px, 92vw); max-width: 92vw; padding: 0; }
+/* Needle in a haystack : les couleurs reprennent celles du theme Obsidian */
+
+.theme-dark { --needle-and: #93c5fd; --needle-and-bg: rgba(96, 165, 250, 0.18); --needle-and-bd: rgba(96, 165, 250, 0.55);
+  --needle-or: #fcd34d; --needle-or-bg: rgba(251, 191, 36, 0.18); --needle-or-bd: rgba(251, 191, 36, 0.55);
+  --needle-not: #fca5a5; --needle-not-bg: rgba(248, 113, 113, 0.18); --needle-not-bd: rgba(248, 113, 113, 0.6); }
+.theme-light { --needle-and: #1d4ed8; --needle-and-bg: rgba(59, 130, 246, 0.12); --needle-and-bd: rgba(59, 130, 246, 0.5);
+  --needle-or: #92400e; --needle-or-bg: rgba(245, 158, 11, 0.16); --needle-or-bd: rgba(217, 119, 6, 0.55);
+  --needle-not: #b91c1c; --needle-not-bg: rgba(239, 68, 68, 0.12); --needle-not-bd: rgba(220, 38, 38, 0.5); }
+
+.needle-modal { width: min(1180px, 94vw); max-width: 94vw; height: min(860px, 88vh); padding: 0; overflow: hidden; }
 .needle-modal .modal-close-button { display: none; }
-.needle-root { display: flex; flex-direction: column; max-height: 80vh; padding: 0; }
-.needle-bar { padding: 14px 18px; border-bottom: 1px solid var(--background-modifier-border); }
-.needle-input { width: 100%; font-size: var(--font-ui-large); background: transparent; border: none; box-shadow: none; padding: 4px 0; }
-.needle-input:focus { box-shadow: none; }
-.needle-results { overflow-y: auto; padding: 8px; flex: 1; min-height: 120px; }
+.needle-modal-content { height: 100%; padding: 0; }
+.needle-view { padding: 0 !important; }
+
+.needle-ui { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; color: var(--text-normal); font-size: var(--font-ui-small); }
+.needle-ui button, .needle-compact button { font-family: inherit; }
+.needle-muted { color: var(--text-muted); }
+.needle-grow { flex: 1; }
+
+.needle-bar { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--background-modifier-border); flex: none; }
+.needle-bar-icon { display: flex; color: var(--interactive-accent); }
+.needle-input { flex: 1; min-width: 0; background: transparent !important; border: 0 !important; box-shadow: none !important; font-size: var(--font-ui-large); color: var(--text-normal); padding: 4px 0; }
+.needle-ghost { background: transparent; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s); color: var(--text-muted); padding: 4px 10px; cursor: pointer; box-shadow: none; height: auto; }
+.needle-ghost:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
+.needle-iconbtn { display: flex; align-items: center; padding: 6px; }
+
+.needle-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 20px; flex: none; }
+.needle-fbtn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--radius-m); border: 1px solid var(--background-modifier-border); background: var(--background-secondary); color: var(--text-normal); font-weight: 500; cursor: pointer; box-shadow: none; }
+.needle-fbtn:hover { background: var(--background-modifier-hover); }
+.needle-fbtn.is-active { border-color: var(--interactive-accent); background: var(--background-modifier-active-hover); color: var(--text-accent); }
+.needle-fbtn.is-excluded { border-color: var(--needle-not-bd); color: var(--needle-not); }
+.needle-plus { border-style: dashed; color: var(--text-accent); }
+.needle-plus.is-active { border-style: solid; }
+.needle-fbtn:focus-visible, .needle-pill:focus-visible, .needle-row:focus-visible, .needle-pop-row:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
+
+.needle-active { flex: none; padding: 0 20px 10px; }
+.needle-active.is-empty { display: none; }
+.needle-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.needle-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px 3px 10px; border-radius: 999px; font-size: var(--font-ui-smaller); font-weight: 500; border: 1px solid transparent; }
+.needle-chip strong { font-size: 10.5px; letter-spacing: 0.05em; }
+.needle-chip.is-and, .needle-chip.is-first { background: var(--needle-and-bg); color: var(--needle-and); border-color: var(--needle-and-bd); }
+.needle-chip.is-or { background: var(--needle-or-bg); color: var(--needle-or); border-color: var(--needle-or-bd); }
+.needle-chip.is-not { background: var(--needle-not-bg); color: var(--needle-not); border-color: var(--needle-not-bd); }
+.needle-chip-x { display: flex; background: transparent; border: 0; padding: 2px; color: inherit; cursor: pointer; box-shadow: none; height: auto; border-radius: 50%; }
+.needle-linkbtn { background: transparent; border: 0; box-shadow: none; color: var(--text-muted); cursor: pointer; padding: 2px 4px; height: auto; font-size: var(--font-ui-smaller); }
+.needle-linkbtn:hover { color: var(--text-normal); }
+.needle-linkbtn.is-accent { color: var(--text-accent); font-weight: 600; }
+
+.needle-lines { border: 1px solid var(--background-modifier-border); border-radius: var(--radius-l); background: var(--background-secondary); padding: 8px 14px 12px; }
+.needle-line { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.needle-pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 96px; flex: none; height: 26px; border-radius: 13px; border: 1px solid transparent; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; cursor: pointer; box-shadow: none; padding: 0 8px; }
+.needle-pill.is-first { background: transparent; color: var(--text-muted); cursor: default; font-weight: 500; letter-spacing: 0; justify-content: flex-start; }
+.needle-pill.is-and { background: var(--needle-and-bg); color: var(--needle-and); border-color: var(--needle-and-bd); }
+.needle-pill.is-or { background: var(--needle-or-bg); color: var(--needle-or); border-color: var(--needle-or-bd); }
+.needle-pill.is-not { background: var(--needle-not-bg); color: var(--needle-not); border-color: var(--needle-not-bd); }
+.needle-line-field { width: 150px; flex: none; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.needle-line-op { width: 140px; flex: none; color: var(--text-muted); }
+.needle-line-select, .needle-line-input { height: 30px; font-size: var(--font-ui-small); }
+.needle-line-select { width: 160px; flex: none; }
+.needle-line-input { flex: 1; min-width: 0; }
+.needle-line-value { flex: 1; min-width: 0; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.needle-line-x { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; background: transparent; border: 0; box-shadow: none; color: var(--text-muted); cursor: pointer; border-radius: var(--radius-s); padding: 0; }
+.needle-line-x:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.needle-read { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--background-modifier-border); color: var(--text-muted); line-height: 1.5; }
+.needle-read .seg-and { color: var(--needle-and); font-weight: 700; }
+.needle-read .seg-or { color: var(--needle-or); font-weight: 700; }
+.needle-read .seg-not { color: var(--needle-not); font-weight: 700; }
+.needle-read-hint { margin-top: 4px; font-size: var(--font-ui-smaller); color: var(--text-faint); }
+.needle-actions { display: flex; align-items: center; gap: 14px; padding-top: 8px; font-size: var(--font-ui-smaller); }
+
+.needle-main { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--background-modifier-border); }
+.needle-list { width: 54%; flex: none; overflow-y: auto; padding: 8px; border-right: 1px solid var(--background-modifier-border); }
+.needle-preview { flex: 1; min-width: 0; overflow-y: auto; padding: 18px 22px; background: var(--background-primary-alt); }
 .needle-row { display: flex; gap: 12px; padding: 10px 12px; border-radius: var(--radius-m); cursor: pointer; }
-.needle-row.is-selected { background: var(--background-modifier-hover); box-shadow: inset 0 0 0 1px var(--interactive-accent); }
-.needle-badge { flex: none; width: 40px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-s); background: var(--background-secondary-alt); color: var(--text-muted); font-size: 10px; font-weight: 700; }
+.needle-row:hover { background: var(--background-modifier-hover); }
+.needle-row.is-selected { background: var(--background-modifier-active-hover); box-shadow: inset 0 0 0 1px var(--interactive-accent); }
+.needle-badge { flex: none; width: 40px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-s); background: var(--background-modifier-hover); color: var(--text-muted); font-size: 10px; font-weight: 700; }
+.needle-badge.kind-pdf { background: rgba(248, 113, 113, 0.18); color: var(--needle-not); }
+.needle-badge.kind-doc { background: var(--needle-and-bg); color: var(--needle-and); }
+.needle-badge.kind-xls { background: rgba(74, 222, 128, 0.18); color: var(--color-green); }
+.needle-badge.kind-ppt { background: var(--needle-or-bg); color: var(--needle-or); }
+.needle-badge.kind-md { background: var(--background-modifier-active-hover); color: var(--text-accent); }
 .needle-body { min-width: 0; flex: 1; }
-.needle-title { font-weight: 600; color: var(--text-normal); }
-.needle-meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.needle-title-row { display: flex; align-items: center; gap: 6px; }
+.needle-title { font-weight: 600; color: var(--text-normal); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.needle-star { display: flex; color: var(--interactive-accent); }
+.needle-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .needle-tags { color: var(--text-accent); }
-.needle-snippet { margin-top: 3px; font-size: var(--font-ui-small); color: var(--text-muted); overflow-wrap: anywhere; }
+.needle-snippet { margin-top: 3px; color: var(--text-muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .needle-hl { background: var(--text-highlight-bg); color: var(--text-normal); border-radius: 3px; padding: 0 2px; }
-.needle-empty { padding: 24px; text-align: center; color: var(--text-muted); }
-.needle-foot { padding: 8px 18px; border-top: 1px solid var(--background-modifier-border); font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.needle-empty { padding: 28px; text-align: center; color: var(--text-muted); }
+
+.needle-prev-head { display: flex; align-items: center; gap: 12px; }
+.needle-prev-titles { min-width: 0; }
+.needle-prev-title { font-size: var(--font-ui-large); font-weight: 650; overflow-wrap: anywhere; }
+.needle-prev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin-top: 16px; }
+.needle-sec { margin: 16px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.needle-prop { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px solid var(--background-modifier-border); }
+.needle-linkrow { line-height: 1.7; }
+.needle-inline { background: transparent; border: 0; box-shadow: none; padding: 0; height: auto; color: var(--text-accent); cursor: pointer; font-size: inherit; }
+.needle-inline:hover { text-decoration: underline; }
+.needle-extract { line-height: 1.55; color: var(--text-muted); overflow-wrap: anywhere; }
+.needle-prev-actions { display: flex; gap: 8px; margin-top: 16px; }
+.needle-btn { height: 30px; padding: 0 12px; }
+.needle-btn.is-primary { background: var(--interactive-accent); color: var(--text-on-accent); }
+
+.needle-gblock { margin-top: 16px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); background: var(--background-secondary); padding: 8px 10px; }
+.needle-ghead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.needle-gtoggle { display: inline-flex; align-items: center; gap: 8px; background: transparent; border: 0; box-shadow: none; color: var(--text-normal); cursor: pointer; padding: 2px; height: auto; font-size: inherit; }
+.needle-gtoggle svg { transition: transform 0.12s; transform: rotate(-90deg); }
+.needle-gtoggle svg.is-open { transform: none; }
+.needle-seg { display: inline-flex; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s); overflow: hidden; margin: 8px 0; }
+.needle-seg button { border: 0; border-radius: 0; box-shadow: none; height: 28px; min-width: 34px; background: var(--background-primary); color: var(--text-normal); cursor: pointer; }
+.needle-seg button.is-on { background: var(--interactive-accent); color: var(--text-on-accent); font-weight: 700; }
+.needle-gbox, .needle-g-area { width: 100%; }
+.needle-graph-svg { width: 100%; height: auto; display: block; touch-action: none; }
+.needle-g-edge { stroke: var(--text-faint); stroke-width: 1.4; opacity: 0.7; }
+.needle-g-edge.is-hot { stroke: var(--interactive-accent); opacity: 1; }
+.needle-g-edge.is-tag { stroke-dasharray: 3 3; opacity: 0.4; }
+.needle-g-arrow { fill: var(--text-muted); }
+.needle-g-node { cursor: pointer; outline: none; }
+.needle-g-dot { fill: var(--background-modifier-border-hover); stroke: var(--text-faint); stroke-width: 1.5; }
+.needle-g-node.is-match .needle-g-dot { fill: var(--interactive-accent); stroke: var(--interactive-accent); }
+.needle-g-node.is-center .needle-g-dot { stroke: var(--text-normal); stroke-width: 3; }
+.needle-g-node.is-tag .needle-g-dot { fill: var(--background-modifier-hover); stroke: var(--text-accent); }
+.needle-g-label { fill: var(--text-muted); font-size: 12px; pointer-events: none; }
+.needle-g-node.is-match .needle-g-label, .needle-g-node.is-center .needle-g-label { fill: var(--text-normal); font-weight: 600; }
+.needle-g-node:focus-visible .needle-g-dot { stroke: var(--text-accent); stroke-width: 3; }
+
+.needle-foot { display: flex; align-items: center; gap: 14px; padding: 8px 20px; border-top: 1px solid var(--background-modifier-border); color: var(--text-muted); font-size: var(--font-ui-smaller); flex: none; }
+.needle-foot select { height: 26px; font-size: var(--font-ui-smaller); }
+.needle-hints kbd { margin: 0 4px 0 10px; }
+
+.needle-pop { position: absolute; z-index: 50; max-height: 380px; overflow-y: auto; padding: 10px; background: var(--background-primary); border: 1px solid var(--background-modifier-border-hover); border-radius: var(--radius-l); box-shadow: var(--shadow-l); display: flex; flex-direction: column; gap: 6px; }
+.needle-pop-input { width: 100%; height: 32px; box-sizing: border-box; }
+.needle-pop-list { display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; }
+.needle-pop-row { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: var(--radius-s); cursor: pointer; }
+.needle-pop-row:hover { background: var(--background-modifier-hover); }
+.needle-pop-row.is-in { background: var(--background-modifier-active-hover); }
+.needle-pop-row.is-out .needle-pop-label { text-decoration: line-through; color: var(--needle-not); }
+.needle-check { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--text-faint); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.needle-pop-row.is-in .needle-check { background: var(--interactive-accent); border-color: var(--interactive-accent); color: var(--text-on-accent); }
+.needle-pop-row.is-out .needle-check { background: var(--needle-not-bg); border-color: var(--needle-not-bd); color: var(--needle-not); }
+.needle-pop-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.needle-pop-count { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.needle-pop-tip { padding: 6px 4px 0; font-size: var(--font-ui-smaller); color: var(--text-faint); border-top: 1px solid var(--background-modifier-border); }
+.needle-pop-empty { padding: 10px; color: var(--text-muted); }
+.needle-pop-action { text-align: left; background: transparent; border: 0; box-shadow: none; padding: 8px; height: auto; cursor: pointer; border-radius: var(--radius-s); }
+.needle-pop-action:hover { background: var(--background-modifier-hover); }
+.needle-pop-primary { background: var(--interactive-accent); color: var(--text-on-accent); }
+.needle-pop-sep { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--background-modifier-border); font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.needle-pop-link { background: transparent; border: 0; box-shadow: none; text-align: left; color: var(--text-accent); cursor: pointer; padding: 2px 0; height: auto; }
+.needle-bare { background: transparent; border: 0; box-shadow: none; text-align: left; color: var(--text-normal); cursor: pointer; padding: 0; height: auto; }
+
+.needle-compact { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 12px; height: 100%; box-sizing: border-box; font-size: var(--font-ui-small); }
+.needle-c-top { display: flex; align-items: center; justify-content: space-between; }
+.needle-c-title { font-weight: 600; }
+.needle-c-bar { display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid var(--interactive-accent); border-radius: var(--radius-m); background: var(--background-primary); }
+.needle-c-bar .needle-input:focus, .needle-c-bar .needle-input:focus-visible { outline: none !important; }
+.needle-c-bar .needle-input { font-size: var(--font-ui-medium); }
+.needle-c-quick { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.needle-c-quick .needle-linkbtn { color: var(--text-accent); font-size: var(--font-ui-small); font-weight: 500; }
+.needle-c-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.needle-c-info { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.needle-c-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; }
+.needle-c-row { padding: 8px; border-radius: var(--radius-m); cursor: pointer; }
+.needle-c-row:hover { background: var(--background-modifier-hover); }
+.needle-c-row .needle-snippet { -webkit-line-clamp: 1; }
+.needle-c-foot { padding-top: 8px; border-top: 1px solid var(--background-modifier-border); color: var(--text-faint); font-size: var(--font-ui-smaller); }
+
+.needle-graph-ui { display: flex; flex-direction: column; height: 100%; padding: 12px 16px; box-sizing: border-box; gap: 8px; }
+.needle-g-bar { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--background-modifier-border); }
+.needle-g-ctl { display: inline-flex; align-items: center; gap: 8px; }
+.needle-g-ctl .needle-seg { margin: 0; }
+.needle-g-area { flex: 1; min-height: 0; display: flex; align-items: center; }
+.needle-g-legend { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--text-muted); font-size: var(--font-ui-smaller); padding-top: 8px; border-top: 1px solid var(--background-modifier-border); }
+.needle-g-legend .needle-g-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.needle-g-legend .needle-g-dot.is-match { background: var(--interactive-accent); border-color: var(--interactive-accent); }

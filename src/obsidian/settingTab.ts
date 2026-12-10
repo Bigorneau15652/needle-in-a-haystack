@@ -110,6 +110,11 @@ export class NeedleSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName(t(`setCompact`))
+      .setDesc(t(`setCompactDesc`))
+      .addButton((b) => b.setButtonText(t(`btnPlace`)).onClick(() => void this.plugin.activateCompact()));
+
+    new Setting(containerEl)
       .setName(t(`setRebuild`))
       .setDesc(t(`setRebuildDesc`))
       .addButton((b) => b.setButtonText(t(`btnRebuild`)).onClick(() => void this.plugin.rebuild()));

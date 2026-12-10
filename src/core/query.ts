@@ -160,6 +160,18 @@ export function matchCondition(doc: DocRecord | Omit<DocRecord, `content`>, c: C
   }
 }
 
+/** Regroupe les lignes : exigences (ET de groupes OU) et exclusions. */
+export function groupConditions(conditions: Condition[]): { clauses: Condition[][]; negatives: Condition[] } {
+  const clauses: Condition[][] = [];
+  const negatives: Condition[] = [];
+  for (const c of conditions) {
+    if (c.mode === `NOT`) negatives.push(c);
+    else if (c.mode === `OR` && clauses.length > 0) clauses[clauses.length - 1].push(c);
+    else clauses.push([c]);
+  }
+  return { clauses, negatives };
+}
+
 /**
  * Combine les lignes de filtre :
  * - une ligne ET commence une nouvelle exigence,
@@ -172,13 +184,7 @@ export function evaluateConditions(
   conditions: Condition[],
   ctx: MatchContext,
 ): boolean {
-  const clauses: Condition[][] = [];
-  const negatives: Condition[] = [];
-  for (const c of conditions) {
-    if (c.mode === `NOT`) negatives.push(c);
-    else if (c.mode === `OR` && clauses.length > 0) clauses[clauses.length - 1].push(c);
-    else clauses.push([c]);
-  }
+  const { clauses, negatives } = groupConditions(conditions);
   for (const clause of clauses) {
     if (!clause.some((c) => matchCondition(doc, c, ctx))) return false;
   }
