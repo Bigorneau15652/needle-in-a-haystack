@@ -45,6 +45,16 @@ const fr: Dict = {
   tipToggle: `Un clic inclut, un second clic exclut, un troisième retire.`,
   contains: `contient`,
   is: `est`,
+  isExact: `est =`,
+  inFolder: `est dans`,
+  tip_isExact: `Identique au caractère près : même casse et mêmes accents. « Solution » ne correspond pas à « solution ».`,
+  tip_is: `Identique en ignorant majuscules, minuscules et accents. « Solution », « solution » et « SOLUTION » conviennent, mais pas « Solutions ».`,
+  tip_contains: `Le texte apparaît n'importe où dans la valeur, sans tenir compte de la casse ni des accents. « solution » convient pour « Les solutions techniques ».`,
+  tip_startsWith: `La valeur commence par ce texte, sans tenir compte de la casse ni des accents.`,
+  tip_tag_is: `Le tag demandé et ses sous-tags : #chauffage couvre aussi #chauffage/gaz.`,
+  tip_tag_contains: `Le texte apparaît dans le nom du tag : « chauf » convient pour #chauffage et #chauffage/gaz.`,
+  tip_folder_is: `Exactement ce dossier, sans ses sous-dossiers.`,
+  tip_folder_contains: `Ce dossier et tous ses sous-dossiers.`,
   startsWith: `commence par`,
   isEmpty: `est vide`,
   isTrue: `est vrai`,
@@ -158,6 +168,16 @@ const en: Dict = {
   tipToggle: `One click includes, a second click excludes, a third removes.`,
   contains: `contains`,
   is: `is`,
+  isExact: `is =`,
+  inFolder: `is in`,
+  tip_isExact: `Identical character for character: same case and same accents. "Solution" does not match "solution".`,
+  tip_is: `Identical, ignoring upper and lower case and accents. "Solution", "solution" and "SOLUTION" match, but not "Solutions".`,
+  tip_contains: `The text appears anywhere in the value, ignoring case and accents. "solution" matches "The solutions list".`,
+  tip_startsWith: `The value starts with this text, ignoring case and accents.`,
+  tip_tag_is: `The given tag and its sub-tags: #chauffage also covers #chauffage/gaz.`,
+  tip_tag_contains: `The text appears in the tag name: "heat" matches #heating and #heating/gas.`,
+  tip_folder_is: `Exactly this folder, without its sub-folders.`,
+  tip_folder_contains: `This folder and all its sub-folders.`,
   startsWith: `starts with`,
   isEmpty: `is empty`,
   isTrue: `is true`,
@@ -231,4 +251,10 @@ const en: Dict = {
 export function s(key: string): string {
   const d = current() === `fr` ? fr : en;
   return d[key] ?? en[key] ?? key;
+}
+
+/** Comme s, mais renvoie une chaine vide si la cle n existe pas. */
+export function tryS(key: string): string {
+  const d = current() === `fr` ? fr : en;
+  return d[key] ?? en[key] ?? ``;
 }

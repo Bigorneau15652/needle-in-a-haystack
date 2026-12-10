@@ -3,6 +3,7 @@ import { fold, stripHash } from "../core/normalize";
 import type { Condition, Field, Op } from "../core/types";
 import { clear, h, icon } from "./dom";
 import type { UiHost, UiState } from "./host";
+import { opText, opTip } from "./describe";
 import { s } from "./strings";
 
 export type FilterKind = Field;
@@ -19,7 +20,7 @@ export type ValueKind = `none` | `text` | `date` | `number` | `tag` | `path` | `
 export function opsFor(field: Field): Op[] {
   switch (field) {
     case `name`:
-      return [`contains`, `is`, `startsWith`];
+      return [`isExact`, `is`, `contains`, `startsWith`];
     case `tag`:
       return [`is`, `contains`];
     case `folder`:
@@ -30,7 +31,7 @@ export function opsFor(field: Field): Op[] {
     case `modified`:
       return [`lastDays`, `before`, `after`, `between`, `is`];
     case `property`:
-      return [`is`, `contains`, `startsWith`, `isEmpty`, `isTrue`, `isFalse`, `gt`, `lt`, `before`, `after`];
+      return [`isExact`, `is`, `contains`, `startsWith`, `isEmpty`, `isTrue`, `isFalse`, `gt`, `lt`, `before`, `after`];
     case `bookmark`:
       return [`isTrue`, `isFalse`];
     case `links`:
@@ -38,6 +39,26 @@ export function opsFor(field: Field): Op[] {
     default:
       return [`is`];
   }
+}
+
+/** Liste deroulante d operateurs avec explication au survol et sous le champ. */
+export function opSelect(parent: HTMLElement, field: Field, ops: Op[], label: string, selected: Op, onChange?: (op: Op) => void): HTMLSelectElement {
+  const sel = h(`select`, parent, { cls: `needle-pop-input`, attrs: { "aria-label": label } });
+  for (const o of ops) {
+    const opt = h(`option`, sel, { text: opText(field, o), attrs: { value: o, title: opTip(field, o) } });
+    if (o === selected) opt.selected = true;
+  }
+  const hint = h(`div`, parent, { cls: `needle-pop-hint` });
+  const sync = () => {
+    const tip = opTip(field, sel.value as Op);
+    sel.title = tip;
+    hint.textContent = tip;
+    hint.style.display = tip ? `` : `none`;
+    onChange?.(sel.value as Op);
+  };
+  sel.addEventListener(`change`, sync);
+  sync();
+  return sel;
 }
 
 export function valueKind(field: Field, op: Op): ValueKind {
@@ -238,19 +259,18 @@ function propertyMenu(box: HTMLElement, ctx: MenuCtx, close: () => void): void {
     clear(box);
     const back = h(`button`, box, { cls: `needle-pop-link`, text: `‹ ` + s(`back`) + ` · ` + key, attrs: { type: `button` } });
     back.addEventListener(`click`, showKeys);
-    const op = h(`select`, box, { cls: `needle-pop-input`, attrs: { "aria-label": key } });
-    for (const o of opsFor(`property`)) h(`option`, op, { text: s(o), attrs: { value: o } });
+    let sync = () => {};
+    const op = opSelect(box, `property`, opsFor(`property`), key, `contains`, () => sync());
     const val = textInput(box, s(`value`));
     const listId = `needle-dl-` + Math.random().toString(36).slice(2, 8);
     val.setAttribute(`list`, listId);
     const dl = h(`datalist`, box, { attrs: { id: listId } });
     for (const [v] of [...ctx.host.engine.propertyValues(key).entries()].sort((a, b) => b[1] - a[1]).slice(0, 60)) h(`option`, dl, { attrs: { value: v } });
-    const sync = () => {
+    sync = () => {
       const k = valueKind(`property`, op.value as Op);
       val.style.display = k === `none` ? `none` : ``;
       val.type = k === `date` ? `date` : k === `number` ? `number` : `text`;
     };
-    op.addEventListener(`change`, sync);
     sync();
     const add = h(`button`, box, { cls: `needle-pop-primary`, text: s(`add`), attrs: { type: `button` } });
     const go = () => {
@@ -299,8 +319,7 @@ export function buildMenu(kind: FilterKind, box: HTMLElement, ctx: MenuCtx, clos
   const facets = ctx.host.engine.facets();
   switch (kind) {
     case `name`: {
-      const op = h(`select`, box, { cls: `needle-pop-input`, attrs: { "aria-label": s(`f_name`) } });
-      for (const o of opsFor(`name`)) h(`option`, op, { text: s(o), attrs: { value: o } });
+      const op = opSelect(box, `name`, opsFor(`name`), s(`f_name`), `contains`);
       const val = textInput(box, s(`f_name`));
       const add = h(`button`, box, { cls: `needle-pop-primary`, text: s(`add`), attrs: { type: `button` } });
       const go = () => {

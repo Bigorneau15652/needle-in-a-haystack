@@ -18,6 +18,7 @@ export function toBaseExpression(c: Condition): string | null {
   const v = c.value ?? ``;
   switch (c.field) {
     case `name`:
+      if (c.op === `isExact`) return `file.name == ` + q(v);
       if (c.op === `is`) return `file.name.lower() == ` + q(v.toLowerCase());
       if (c.op === `startsWith`) return `file.name.lower().startsWith(` + q(v.toLowerCase()) + `)`;
       return `file.name.lower().contains(` + q(v.toLowerCase()) + `)`;
@@ -39,8 +40,10 @@ export function toBaseExpression(c: Condition): string | null {
     case `property`: {
       const p = prop(c.key ?? ``);
       switch (c.op) {
-        case `is`:
+        case `isExact`:
           return /^-?\d+(\.\d+)?$/.test(v) ? p + ` == ` + v : p + ` == ` + q(v);
+        case `is`:
+          return /^-?\d+(\.\d+)?$/.test(v) ? p + ` == ` + v : p + `.lower() == ` + q(v.toLowerCase());
         case `contains`:
           return p + `.contains(` + q(v) + `)`;
         case `startsWith`:

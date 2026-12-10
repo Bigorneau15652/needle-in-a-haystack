@@ -61,6 +61,8 @@ function matchProperty(doc: DocRecord, c: Condition, ctx: MatchContext): boolean
       return values.some((v) => v === true || fold(String(v)) === `true` || fold(String(v)) === `oui`);
     case `isFalse`:
       return values.some((v) => v === false || fold(String(v)) === `false` || fold(String(v)) === `non`);
+    case `isExact`:
+      return values.some((v) => v !== null && String(v) === (c.value ?? ``));
     case `is`:
       return values.some((v) => v !== null && fold(String(v)) === target);
     case `contains`:
@@ -108,6 +110,8 @@ function matchText(value: string, c: Condition): boolean {
   const v = fold(c.value ?? ``);
   const x = fold(value);
   switch (c.op) {
+    case `isExact`:
+      return value === (c.value ?? ``);
     case `is`:
       return x === v;
     case `startsWith`:

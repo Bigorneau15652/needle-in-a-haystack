@@ -1,6 +1,6 @@
 import { groupConditions } from "../core/query";
-import type { Condition, Field } from "../core/types";
-import { s } from "./strings";
+import type { Condition, Field, Op } from "../core/types";
+import { s, tryS } from "./strings";
 
 export function fieldLabel(c: Pick<Condition, `field` | `key`>): string {
   const base: Record<Field, string> = {
@@ -17,11 +17,20 @@ export function fieldLabel(c: Pick<Condition, `field` | `key`>): string {
   return c.field === `property` ? base.property + ` : ` + (c.key ?? ``) : base[c.field];
 }
 
+export function opText(field: Field, op: Op): string {
+  if (field === `folder` && op === `contains`) return s(`inFolder`);
+  return s(op);
+}
+
+/** Explication courte d un operateur, affichee au survol. */
+export function opTip(field: Field, op: Op): string {
+  const specific = field === `tag` || field === `folder` ? tryS(`tip_` + field + `_` + op) : ``;
+  return specific || tryS(`tip_` + op);
+}
+
 export function opLabel(c: Condition): string {
   if (c.field === `bookmark`) return c.op === `isFalse` ? s(`notInBookmarks`) : s(`inBookmarks`);
-  if (c.field === `links`) return s(c.op);
-  if (c.field === `tag` && c.op === `is`) return s(`is`);
-  return s(c.op);
+  return opText(c.field, c.op);
 }
 
 export function valueLabel(c: Condition, nameOf?: (path: string) => string): string {

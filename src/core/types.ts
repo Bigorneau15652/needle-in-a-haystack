@@ -33,6 +33,7 @@ export type Field =
 export type Op =
   | `contains`
   | `is`
+  | `isExact`
   | `startsWith`
   | `isEmpty`
   | `isTrue`
