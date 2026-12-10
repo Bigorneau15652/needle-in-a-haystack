@@ -61,3 +61,12 @@ describe(`export Bases`, () => {
     expect(out).toContain(`l''audit`);
   });
 });
+
+describe(`export Bases des niveaux de comparaison`, () => {
+  it(`distingue est = et est`, async () => {
+    const { toBaseExpression } = await import(`../src/core/base`);
+    const { makeCondition } = await import(`../src/core/conditions`);
+    expect(toBaseExpression(makeCondition(`name`, `isExact`, { value: `Solution` }))).toBe(`file.name == "Solution"`);
+    expect(toBaseExpression(makeCondition(`name`, `is`, { value: `Solution` }))).toBe(`file.name.lower() == "solution"`);
+  });
+});

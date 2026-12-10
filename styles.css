@@ -148,6 +148,7 @@
 .needle-pop-action { text-align: left; background: transparent; border: 0; box-shadow: none; padding: 8px; height: auto; cursor: pointer; border-radius: var(--radius-s); }
 .needle-pop-action:hover { background: var(--background-modifier-hover); }
 .needle-pop-primary { background: var(--interactive-accent); color: var(--text-on-accent); }
+.needle-pop-hint { font-size: var(--font-ui-smaller); color: var(--text-muted); line-height: 1.35; padding: 0 2px 2px; }
 .needle-pop-sep { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--background-modifier-border); font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .needle-pop-link { background: transparent; border: 0; box-shadow: none; text-align: left; color: var(--text-accent); cursor: pointer; padding: 2px 0; height: auto; }
 .needle-bare { background: transparent; border: 0; box-shadow: none; text-align: left; color: var(--text-normal); cursor: pointer; padding: 0; height: auto; }

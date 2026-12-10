@@ -2,7 +2,7 @@ import { cycleMode, removeCondition } from "../core/conditions";
 import { toBaseFile } from "../core/base";
 import { makeSnippet } from "../core/snippet";
 import type { Condition, Hit, Neighborhood, Op, SortKey } from "../core/types";
-import { describeShort, fieldLabel, readSentence } from "./describe";
+import { describeShort, fieldLabel, opText, opTip, readSentence } from "./describe";
 import { clear, h, icon } from "./dom";
 import { renderGraph } from "./graph";
 import type { UiHost, UiState } from "./host";
@@ -234,9 +234,10 @@ export class SearchUI {
     }
     const sel = h(`select`, row, { cls: `needle-line-select`, attrs: { "aria-label": fieldLabel(c) } });
     for (const o of ops) {
-      const opt = h(`option`, sel, { text: c.field === `bookmark` ? (o === `isTrue` ? s(`inBookmarks`) : s(`notInBookmarks`)) : s(o), attrs: { value: o } });
+      const opt = h(`option`, sel, { text: c.field === `bookmark` ? (o === `isTrue` ? s(`inBookmarks`) : s(`notInBookmarks`)) : opText(c.field, o), attrs: { value: o, title: opTip(c.field, o) } });
       if (o === c.op) opt.selected = true;
     }
+    sel.title = opTip(c.field, c.op);
     sel.addEventListener(`change`, () => {
       this.setConditions(this.state.conditions.map((x) => (x.id === c.id ? { ...x, op: sel.value as Op } : x)));
     });

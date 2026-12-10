@@ -89,3 +89,26 @@ describe(`proprietes, dossiers, signets, liens`, () => {
     expect(evaluateConditions(doc(`o.md`), [c({ field: `links`, op: `orphan` })], ctx())).toBe(true);
   });
 });
+
+describe(`niveaux de comparaison du texte`, () => {
+  const ctx2: MatchContext = { now: Date.parse(`2026-06-20T10:00:00`), backlinks: new Map() };
+  const names = [`Solution`, `solution`, `SOLUTION`, `Solutions`, `Les solutions techniques`].map((n) => doc(`${n}.md`, { properties: { type: n } }));
+  const run = (field: `name` | `property`, op: Condition[`op`], value: string) =>
+    names
+      .filter((d) => evaluateConditions(d, [{ id: `x`, field, op, mode: `AND`, value, ...(field === `property` ? { key: `type` } : {}) }], ctx2))
+      .map((d) => d.name);
+
+  it(`est = exige la meme casse`, () => {
+    expect(run(`name`, `isExact`, `Solution`)).toEqual([`Solution`]);
+    expect(run(`property`, `isExact`, `solution`)).toEqual([`solution`]);
+  });
+
+  it(`est ignore la casse mais exclut Solutions`, () => {
+    expect(run(`name`, `is`, `Solution`)).toEqual([`Solution`, `solution`, `SOLUTION`]);
+    expect(run(`property`, `is`, `solution`)).toEqual([`Solution`, `solution`, `SOLUTION`]);
+  });
+
+  it(`contient trouve le texte partout`, () => {
+    expect(run(`name`, `contains`, `solutions`)).toEqual([`Solutions`, `Les solutions techniques`]);
+  });
+});
