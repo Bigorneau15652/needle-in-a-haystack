@@ -57,3 +57,15 @@ La procédure de publication ne recopie plus le numéro de version directement d
 ## Recommandations pour la suite
 
 Par ordre d'utilité : réduire la mémoire en ne gardant plus le texte complet, enregistrer l'index pour accélérer le démarrage, déplacer la recherche dans un processus séparé, puis retirer le dossier `dist` du suivi Git puisque la publication le reconstruit. La procédure de soumission au catalogue officiel des plugins impose un nom, une description et un fichier de licence qui existent déjà, mais elle suppose aussi une relecture manuelle des règles de nommage d'Obsidian.
+
+## Suivi : version 0.8.0 (recherche dans un processus séparé)
+
+La version 0.8.0 déplace l'index et le texte des fichiers dans un processus séparé (un Web Worker). Le fil principal d'Obsidian ne garde que les informations légères : titres, tags, propriétés, liens. Les menus, les compteurs et le graphique des liens restent donc instantanés, tandis que l'indexation et chaque recherche se font sans occuper l'interface.
+
+Mesure dans un navigateur, en indexant 1 200 documents (dont 171 de 200 000 caractères) tout en lançant une recherche toutes les 100 insertions. Avec le moteur sur le fil principal, l'interface a subi 85 gels de plus de 50 millisecondes, le plus long de 154 millisecondes, sur une durée totale de 9,6 secondes. Avec le processus séparé, il n'y a eu aucun gel de plus de 50 millisecondes, le plus long retard étant de 18 millisecondes, et l'envoi des 1 200 documents a pris 2,1 secondes côté interface. Le texte de ces documents reste ensuite indexé en arrière plan par le processus séparé.
+
+Pendant l'indexation, une recherche est traitée entre deux tranches de travail de 12 millisecondes au plus, avec un délai de 30 millisecondes au maximum pour intégrer les modifications déjà reçues. Les résultats peuvent donc être partiels tant que l'index n'est pas complet. L'interface recalcule automatiquement la liste affichée dès que le processus signale qu'il a terminé.
+
+Deux essais de réduction de mémoire ont été mesurés puis abandonnés : la compression du texte en mémoire (6 % de gain pour des recherches quatre à cinq fois plus lentes) et la réduction du cache de texte normalisé (aucun gain). La mémoire reste dominée par l'index (environ 230 mégaoctets pour 71 millions de caractères). Elle se trouve désormais dans le processus séparé, donc hors du fil principal. L'enregistrement de l'index sur disque a été écarté : relire un index de cette taille au démarrage bloquerait Obsidian plus longtemps que sa reconstruction en arrière plan.
+
+Sécurité du processus séparé : il n'a accès ni au coffre ni au réseau du plugin, il reçoit uniquement les messages décrits dans `src/core/protocol.ts` et ne peut pas lire de fichier par lui-même. S'il ne démarre pas (par exemple si Obsidian refuse d'exécuter le code) ou s'il s'arrête, le plugin le détecte en moins de huit secondes, bascule sur le fil principal et reconstruit l'index à partir du texte mémorisé. Sur mobile, le processus séparé n'est pas utilisé.

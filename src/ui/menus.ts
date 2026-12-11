@@ -1,6 +1,6 @@
 import { addCondition, makeCondition, removeCondition, removeFamily } from "../core/conditions";
 import { fold, stripHash } from "../core/normalize";
-import type { Condition, Field, Op } from "../core/types";
+import type { Condition, Field, Op, SearchResponse } from "../core/types";
 import { clear, h, icon } from "./dom";
 import type { UiHost, UiState } from "./host";
 import { opText, opTip } from "./describe";
@@ -293,9 +293,15 @@ function propertyMenu(box: HTMLElement, ctx: MenuCtx, close: () => void): void {
 function notePicker(box: HTMLElement, ctx: MenuCtx, op: `linksTo` | `linkedFrom`, close: () => void): void {
   const input = textInput(box, s(`searchNote`));
   const listEl = h(`div`, box, { cls: `needle-pop-list` });
+  let token = 0;
   const render = () => {
+    const mine = ++token;
+    void ctx.host.engine.search({ query: input.value, conditions: [], limit: 20, sort: input.value.trim() ? `relevance` : `modified` }).then((res) => {
+      if (mine === token) fill(res);
+    });
+  };
+  const fill = (res: SearchResponse) => {
     clear(listEl);
-    const res = ctx.host.engine.search({ query: input.value, conditions: [], limit: 20, sort: input.value.trim() ? `relevance` : `modified` });
     for (const hit of res.hits) {
       const row = h(`div`, listEl, { cls: `needle-pop-row`, attrs: { tabindex: `0`, role: `option` } });
       h(`span`, row, { cls: `needle-pop-label`, text: hit.doc.name });

@@ -1,4 +1,4 @@
-import type { SearchEngine } from "../core/engine";
+import type { SearchHub } from "../core/hub";
 import type { SavedSearch } from "../core/favorites";
 import type { Condition, SortDir, SortKey, TextLevel } from "../core/types";
 
@@ -14,7 +14,7 @@ export interface UiState {
 
 /** Ce dont l interface a besoin ; Obsidian le fournit, les tests le simulent. */
 export interface UiHost {
-  engine: SearchEngine;
+  engine: SearchHub;
   defaultJoin: () => `OR` | `AND`;
   maxResults: () => number;
   /** Les 10 dernieres recherches (sans nom). */
