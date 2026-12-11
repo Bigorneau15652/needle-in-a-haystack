@@ -1,4 +1,4 @@
-import { addIcon, Notice, Plugin, TFile, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
+import { addIcon, Notice, Platform, Plugin, TFile, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
 import { SearchEngine } from "./core/engine";
 import { FAVORITES_FILE, parseFavorites, pushHistory, serializeFavorites, type SavedSearch } from "./core/favorites";
 import { describeShort } from "./ui/describe";
@@ -106,14 +106,29 @@ export default class NeedlePlugin extends Plugin {
       exportBase: (content, name) => this.exportBase(content, name),
       detach: (state) => void this.detach(state),
       close: closer,
-      openAdvanced: (state) => new SearchModal(this.app, (c) => this.makeHost(c), state).open(),
+      openAdvanced: (state) => this.openSearch(state),
     };
   }
 
   openSearch(state?: UiState): void {
     if (!this.ready && this.engine.size === 0) new Notice(t(`indexing`) + `…`);
     this.indexer.refreshBookmarks();
+    if (this.settings.openInWindow && !Platform.isMobile) {
+      void this.openWindow(state);
+      return;
+    }
     new SearchModal(this.app, (c) => this.makeHost(c), state).open();
+  }
+
+  /** Ouvre la recherche dans sa propre fenetre (deplacable sur un autre ecran), ou reprend celle qui est deja ouverte. */
+  private async openWindow(state?: UiState): Promise<void> {
+    const existing = this.app.workspace.getLeavesOfType(SEARCH_TYPE).find((l) => l.view.containerEl.win !== window);
+    if (existing) {
+      void this.app.workspace.revealLeaf(existing);
+      existing.view.containerEl.querySelector<HTMLInputElement>(`.needle-input`)?.focus();
+      return;
+    }
+    await this.detach(state ?? { query: ``, conditions: [], sort: `relevance`, level: `contains` });
   }
 
   private openPath(path: string, newTab: boolean): void {

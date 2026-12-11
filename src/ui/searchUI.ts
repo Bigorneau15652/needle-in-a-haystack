@@ -121,8 +121,11 @@ export class SearchUI {
       this.renderStar();
     });
 
-    this.starBtn = h(`button`, bar, { cls: `needle-ghost needle-iconbtn needle-star`, title: s(`favAdd`), attrs: { type: `button`, "aria-label": s(`favAdd`), "aria-haspopup": `dialog`, "aria-expanded": `false` } });
-    this.starBtn.addEventListener(`click`, () => this.popovers.show(this.starBtn, (box) => this.buildFavForm(box), 280, `right`));
+    this.starBtn = h(`button`, bar, { cls: `needle-ghost needle-iconbtn needle-star`, title: s(`favAdd`), attrs: { type: `button`, "aria-label": s(`favAdd`) } });
+    this.starBtn.addEventListener(`click`, () => void this.toggleFavorite());
+    const listBtn = h(`button`, bar, { cls: `needle-ghost needle-iconbtn`, title: s(`favList`), attrs: { type: `button`, "aria-label": s(`favList`), "aria-haspopup": `dialog`, "aria-expanded": `false` } });
+    icon(listBtn, `list`, 15);
+    listBtn.addEventListener(`click`, () => this.popovers.show(listBtn, (box) => this.buildFavForm(box), 420, `right`));
     const histBtn = h(`button`, bar, { cls: `needle-ghost needle-iconbtn`, title: s(`histTitle`), attrs: { type: `button`, "aria-label": s(`histTitle`), "aria-haspopup": `dialog`, "aria-expanded": `false` } });
     icon(histBtn, `chevron`, 14);
     histBtn.addEventListener(`click`, () => this.popovers.show(histBtn, (box) => this.buildHistory(box), 520, `right`));
@@ -442,6 +445,27 @@ export class SearchUI {
     return { name, query: this.state.query, conditions: this.state.conditions.map((c) => ({ ...c })), level: this.state.level, sort: this.state.sort, ...(this.state.sortDir ? { sortDir: this.state.sortDir } : {}) };
   }
 
+  /** Nom automatique d un favori : la recherche puis ses premiers criteres. */
+  private autoName(entry: SavedSearch = this.current()): string {
+    const base = entry.query.trim() || s(`allFiles`);
+    const crit = entry.conditions.slice(0, 3).map((c) => describeShort(c, this.nameOf)).join(`, `);
+    let name = crit ? base + ` : ` + crit : base;
+    if (name.length > 70) name = name.slice(0, 69).trimEnd() + `…`;
+    const taken = new Set(this.favs.map((f) => f.name));
+    let out = name;
+    for (let i = 2; taken.has(out); i++) out = name + ` (` + i + `)`;
+    return out;
+  }
+
+  /** Etoile : un clic ajoute la recherche en cours aux favoris, un second clic la retire. */
+  private async toggleFavorite(): Promise<void> {
+    await this.refreshFavs();
+    const existing = this.favOf(this.current());
+    if (existing) await this.host.removeFavorite(existing.name);
+    else await this.host.saveFavorite(this.current(this.autoName()));
+    await this.refreshFavs();
+  }
+
   private favOf(entry: SavedSearch): SavedSearch | undefined {
     const key = searchKey(entry);
     return this.favs.find((f) => searchKey(f) === key);
@@ -454,6 +478,7 @@ export class SearchUI {
     icon(this.starBtn, on ? `star` : `starOutline`, 16);
     this.starBtn.classList.toggle(`is-fav`, on);
     this.starBtn.title = on ? s(`favRemove`) : s(`favAdd`);
+    this.starBtn.setAttribute(`aria-pressed`, String(on));
   }
 
   private apply(item: SavedSearch): void {
@@ -481,43 +506,12 @@ export class SearchUI {
     return b;
   }
 
-  /** Etoile du champ : enregistrer la recherche en cours, puis retrouver, renommer ou supprimer les favoris. */
+  /** Liste des favoris : ouvrir, renommer, supprimer. */
   private buildFavForm(box: HTMLElement): void {
     box.classList.add(`needle-pop-hist`);
     const render = () => {
       clear(box);
-      const existing = this.favOf(this.current());
-      h(`div`, box, { cls: `needle-pop-title`, text: existing ? s(`favRename`) : s(`favSaveCurrent`) });
-      const form = h(`div`, box, { cls: `needle-fav-form` });
-      const input = h(`input`, form, { cls: `needle-pop-input`, attrs: { type: `text`, placeholder: s(`favName`), "aria-label": s(`favName`) } });
-      input.value = existing ? existing.name : this.state.query.trim();
-      const msg = h(`div`, box, { cls: `needle-pop-hint needle-fav-msg` });
-      const go = async () => {
-        const name = input.value.trim();
-        if (!name) return;
-        if (name !== existing?.name && this.favs.some((f) => f.name === name)) {
-          msg.textContent = s(`favExists`);
-          return;
-        }
-        if (existing && name !== existing.name) await this.host.removeFavorite(existing.name);
-        await this.host.saveFavorite(this.current(name));
-        await this.refreshFavs();
-        render();
-      };
-      const btn = h(`button`, form, { cls: `needle-pop-primary needle-hist-ok`, text: s(`save`), attrs: { type: `button` } });
-      btn.addEventListener(`click`, () => void go());
-      input.addEventListener(`keydown`, (e) => {
-        if ((e as KeyboardEvent).key === `Enter`) void go();
-      });
-      if (existing) {
-        const rm = h(`button`, box, { cls: `needle-pop-action`, text: s(`favRemove`), attrs: { type: `button` } });
-        rm.addEventListener(`click`, async () => {
-          await this.host.removeFavorite(existing.name);
-          await this.refreshFavs();
-          render();
-        });
-      }
-      h(`div`, box, { cls: `needle-pop-title needle-pop-sep`, text: s(`favMine`) });
+      h(`div`, box, { cls: `needle-pop-title`, text: s(`favMine`) });
       if (this.favs.length === 0) h(`div`, box, { cls: `needle-pop-empty`, text: s(`favNone`) });
       for (const fav of this.favs) this.favRow(box, fav, render);
       if (this.favs.length > 0) h(`div`, box, { cls: `needle-pop-tip`, text: s(`favManageHint`) });
@@ -599,7 +593,9 @@ export class SearchUI {
             await this.refreshFavs();
             render();
           } else {
-            this.popoverName(row, it, render);
+            await this.host.saveFavorite({ ...it, name: this.autoName(it) });
+            await this.refreshFavs();
+            render();
           }
         });
         const label = this.entryLabel(row, it, it.query.trim() || `(` + s(`allFiles`) + `)`, ``);
@@ -608,28 +604,6 @@ export class SearchUI {
       if (items.length > 0) h(`div`, box, { cls: `needle-pop-tip`, text: s(`histHint`) });
     };
     render();
-  }
-
-  /** Remplace une ligne de l historique par un champ de nom pour en faire un favori. */
-  private popoverName(row: HTMLElement, it: SavedSearch, done: () => void): void {
-    clear(row);
-    const input = h(`input`, row, { cls: `needle-pop-input`, attrs: { type: `text`, placeholder: s(`favName`), "aria-label": s(`favName`) } });
-    input.value = it.query.trim();
-    const go = async () => {
-      let name = input.value.trim();
-      if (!name) return;
-      if (this.favs.some((f) => f.name === name)) name = name + ` (2)`;
-      await this.host.saveFavorite({ ...it, name });
-      await this.refreshFavs();
-      done();
-    };
-    const ok = h(`button`, row, { cls: `needle-pop-primary needle-hist-ok`, text: s(`save`), attrs: { type: `button` } });
-    ok.addEventListener(`click`, () => void go());
-    input.addEventListener(`keydown`, (e) => {
-      if ((e as KeyboardEvent).key === `Enter`) void go();
-    });
-    input.focus();
-    input.select();
   }
 
   private scheduleHistory(): void {
