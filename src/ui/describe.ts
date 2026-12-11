@@ -44,6 +44,19 @@ export function valueLabel(c: Condition, nameOf?: (path: string) => string): str
 }
 
 /** Texte court d une ligne, pour les pastilles. */
+export interface ChipParts {
+  field: string;
+  op: string;
+  value: string;
+}
+
+/** Les trois morceaux d une pastille : critere, comparaison, valeur (vides si sans objet). */
+export function describeParts(c: Condition, nameOf?: (path: string) => string): ChipParts {
+  if (c.field === `bookmark`) return { field: ``, op: ``, value: opLabel(c) };
+  if (c.field === `links` && c.op === `orphan`) return { field: ``, op: ``, value: s(`orphanNotes`) };
+  return { field: fieldLabel(c), op: opLabel(c), value: valueLabel(c, nameOf) ?? `` };
+}
+
 export function describeShort(c: Condition, nameOf?: (path: string) => string): string {
   if (c.field === `bookmark`) return opLabel(c);
   if (c.field === `links` && c.op === `orphan`) return s(`orphanNotes`);
