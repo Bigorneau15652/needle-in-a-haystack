@@ -2,6 +2,7 @@ import { safeFolder } from "./core/paths";
 import { addIcon, Notice, Platform, Plugin, TFile, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
 import { LocalBackend } from "./core/backend";
 import { SearchHub } from "./core/hub";
+import { cleanReport } from "./core/report";
 import { cleanSaved, FAVORITES_FILE, parseFavorites, pushHistory, serializeFavorites, type SavedSearch } from "./core/favorites";
 import { describeShort } from "./ui/describe";
 import type { UiHost, UiState } from "./ui/host";
@@ -99,6 +100,12 @@ export default class NeedlePlugin extends Plugin {
     const files = this.engine.size;
     console.log(`Needle : indexation de ${files} fichiers en ${(totalMs / 1000).toFixed(1)} s (lecture et envoi ${(readMs / 1000).toFixed(1)} s, traitement par le moteur ${((totalMs - readMs) / 1000).toFixed(1)} s)`);
     this.showDone(totalMs);
+    const report = this.indexer.report(totalMs, files);
+    // seules les indexations qui ont reellement lu des fichiers sont gardees : un demarrage a 0,4 s n apprend rien
+    if (report && report.extracted > 0) {
+      this.settings.lastIndexReport = report;
+      await this.saveSettings();
+    }
   }
 
   /** Si le processus separe ne demarre pas ou s arrete, la recherche continue sur le fil principal (plus lent mais complete). */
@@ -273,6 +280,7 @@ export default class NeedlePlugin extends Plugin {
     const saved = (await this.loadData()) as Partial<NeedleSettings> | null;
     this.settings = { ...DEFAULT_SETTINGS, ...(saved ?? {}) };
     this.settings.history = cleanSaved(this.settings.history);
+    this.settings.lastIndexReport = cleanReport(this.settings.lastIndexReport);
     this.settings.favoritesFolder = safeFolder(typeof this.settings.favoritesFolder === `string` ? this.settings.favoritesFolder : ``, DEFAULT_SETTINGS.favoritesFolder);
   }
 

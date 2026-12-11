@@ -45,6 +45,11 @@ const fr: Dict = {
   btnRebuild: `Reconstruire`,
   btnClear: `Vider`,
   cacheCleared: `Cache vidé`,
+  setReport: `Rapport d’indexation`,
+  setReportDesc: `Durée par type de fichier et fichiers les plus lents lors de la dernière indexation qui a réellement lu des fichiers (typiquement la première sur un nouvel ordinateur).`,
+  setReportNone: `Aucun rapport pour l’instant : il est créé lors de la première indexation qui lit des fichiers.`,
+  btnCopyReport: `Copier le rapport`,
+  reportCopied: `Rapport copié`,
 };
 
 const en: Dict = {
@@ -92,6 +97,11 @@ const en: Dict = {
   btnRebuild: `Rebuild`,
   btnClear: `Clear`,
   cacheCleared: `Cache cleared`,
+  setReport: `Indexing report`,
+  setReportDesc: `Time by file type and slowest files during the last indexing that actually read files (typically the first one on a new computer).`,
+  setReportNone: `No report yet: it is created by the first indexing that reads files.`,
+  btnCopyReport: `Copy the report`,
+  reportCopied: `Report copied`,
 };
 
 let forced: `auto` | `fr` | `en` = `auto`;

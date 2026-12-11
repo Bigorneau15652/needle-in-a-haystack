@@ -7,6 +7,7 @@ import { bookmarkedPaths } from "./bookmarks";
 import type { CacheEntry, TextCache } from "./cache";
 import { readPdf } from "./pdf";
 import type { NeedleSettings } from "./settings";
+import { ReportBuilder, type IndexReport } from "../core/report";
 
 export interface Progress {
   done: number;
@@ -28,6 +29,7 @@ export class VaultIndexer {
   private cacheMap = new Map<string, CacheEntry>();
   private running = false;
   private pending = new Map<string, number>();
+  private recorder: ReportBuilder | null = null;
 
   constructor(
     private readonly app: App,
@@ -79,6 +81,7 @@ export class VaultIndexer {
   async fullScan(): Promise<void> {
     if (this.running) return;
     this.running = true;
+    this.recorder = new ReportBuilder();
     try {
       const files = this.app.vault.getFiles().filter((f) => this.shouldIndex(f));
       const known = new Set(files.map((f) => f.path));
@@ -115,6 +118,11 @@ export class VaultIndexer {
     }
   }
 
+  /** Rapport de la derniere indexation complete (duree totale fournie par l appelant). */
+  report(totalMs: number, files: number): IndexReport | null {
+    return this.recorder ? this.recorder.build(totalMs, files) : null;
+  }
+
   private metaOf(file: TFile): Pick<DocRecord, `tags` | `properties` | `links` | `headings`> {
     const fc = this.app.metadataCache.getFileCache(file);
     const tags = fc ? (getAllTags(fc) ?? []) : [];
@@ -136,7 +144,11 @@ export class VaultIndexer {
     // un fichier trop gros n est indexe que par son nom, quel que soit son type : il ne doit jamais etre charge en memoire
     if (file.stat.size > maxBytes) return { text: ``, headings: [] };
     const hit = this.cacheMap.get(file.path);
-    if (hit && hit.mtime === file.stat.mtime && hit.size === file.stat.size) return { text: hit.text, headings: hit.headings };
+    if (hit && hit.mtime === file.stat.mtime && hit.size === file.stat.size) {
+      this.recorder?.addCached();
+      return { text: hit.text, headings: hit.headings };
+    }
+    const t0 = performance.now();
     const result = await extractContent(
       {
         ext,
@@ -145,6 +157,7 @@ export class VaultIndexer {
       },
       readPdf,
     );
+    this.recorder?.addExtracted(file.path, ext, performance.now() - t0, file.stat.size);
     const entry: CacheEntry = { path: file.path, mtime: file.stat.mtime, size: file.stat.size, text: result.text, headings: result.headings };
     this.cacheMap.set(file.path, entry);
     this.cache.put(entry);

@@ -1,6 +1,7 @@
 import { safeFolder } from "../core/paths";
 import { PluginSettingTab, Setting, Notice, type App } from "obsidian";
-import { setLanguage, t } from "./i18n";
+import { formatReport } from "../core/report";
+import { current, setLanguage, t } from "./i18n";
 import type NeedlePlugin from "../main";
 
 export class NeedleSettingTab extends PluginSettingTab {
@@ -152,5 +153,19 @@ export class NeedleSettingTab extends PluginSettingTab {
           new Notice(t(`cacheCleared`));
         }),
       );
+
+    const rep = s.lastIndexReport;
+    const repSetting = new Setting(containerEl).setName(t(`setReport`)).setDesc(rep ? t(`setReportDesc`) : t(`setReportNone`));
+    if (rep) {
+      const text = formatReport(rep, current());
+      repSetting.addButton((b) =>
+        b.setButtonText(t(`btnCopyReport`)).onClick(async () => {
+          await navigator.clipboard.writeText(text);
+          new Notice(t(`reportCopied`));
+        }),
+      );
+      const box = containerEl.createEl(`pre`, { cls: `needle-report` });
+      box.setText(text);
+    }
   }
 }
