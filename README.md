@@ -31,6 +31,10 @@ Le panneau compact remplace la recherche de base : lancez la commande « Ouvrir 
 
 Pour que les fichiers `.sketchnote` soient indexés, leur plugin doit être actif. Sinon, activez « Détecter toutes les extensions de fichier » dans Paramètres, Fichiers et liens. À la première ouverture, l'indexation des PDF, Word et Excel peut prendre plusieurs minutes. Les ouvertures suivantes sont beaucoup plus rapides, car le texte extrait est mémorisé localement.
 
+## Première indexation lente
+
+Lors de la première indexation sur un ordinateur, le plugin lit tous les fichiers de votre coffre. Si le coffre est stocké dans un service qui télécharge les fichiers à la demande (OneDrive, iCloud Drive avec l'option « Optimiser le stockage du Mac », Dropbox), chaque fichier absent du disque est téléchargé au moment de sa lecture, ce qui peut prendre plusieurs minutes. Pour éviter cette attente, demandez au service de conserver le coffre en local (« Toujours conserver sur cet appareil » dans OneDrive, « Télécharger maintenant » dans iCloud Drive) avant d'activer le plugin. Une fois les fichiers présents, l'indexation complète d'un coffre de 750 fichiers dont une trentaine de PDF dure quelques secondes, et les démarrages suivants moins d'une seconde grâce au texte mémorisé. Les réglages du plugin contiennent un rapport d'indexation (durée par type de fichier et fichiers les plus lents) pour comprendre une indexation inhabituelle.
+
 ## Installation with BRAT (English)
 
 1. Install and enable the community plugin "Obsidian42 - BRAT".
