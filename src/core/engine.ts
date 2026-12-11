@@ -128,7 +128,7 @@ export class SearchEngine {
       },
       extractField: (doc, field) => {
         const v = (doc as unknown as Record<string, unknown>)[field];
-        return Array.isArray(v) ? v.join(` `) : String(v ?? ``);
+        return Array.isArray(v) ? v.join(` `) : typeof v === `string` ? v : typeof v === `number` || typeof v === `boolean` ? String(v) : ``;
       },
     });
   }

@@ -46,7 +46,7 @@ export class LocalBackend implements SearchBackend {
       try {
         resolve(this.engine.search(req));
       } catch (e) {
-        reject(e);
+        reject(e instanceof Error ? e : new Error(String(e)));
       }
     });
   }
@@ -119,10 +119,10 @@ export class WorkerBackend implements SearchBackend {
 
   /** Verifie que le processus repond ; sinon il est considere comme arrete (par exemple si Obsidian refuse de l executer). */
   watch(timeoutMs: number): void {
-    const timer = setTimeout(() => this.fail(new Error(`Le processus de recherche ne repond pas.`)), timeoutMs);
+    const timer = window.setTimeout(() => this.fail(new Error(`Le processus de recherche ne repond pas.`)), timeoutMs);
     this.ask<boolean>((id) => ({ kind: `ping`, id })).then(
-      () => clearTimeout(timer),
-      () => clearTimeout(timer),
+      () => window.clearTimeout(timer),
+      () => window.clearTimeout(timer),
     );
   }
 
@@ -186,11 +186,11 @@ export function loopbackWorker(core?: (post: (m: FromWorker) => void) => WorkerC
     onmessage: null,
     onerror: null,
     postMessage(msg) {
-      setTimeout(() => inner.handle(msg), 0);
+      window.setTimeout(() => inner.handle(msg), 0);
     },
     terminate() {},
   };
-  const post = (m: FromWorker) => setTimeout(() => w.onmessage?.({ data: m }), 0);
+  const post = (m: FromWorker) => window.setTimeout(() => w.onmessage?.({ data: m }), 0);
   const inner = core ? core(post) : new WorkerCore(post);
   return w;
 }

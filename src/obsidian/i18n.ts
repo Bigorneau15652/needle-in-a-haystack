@@ -112,7 +112,7 @@ export function setLanguage(lang: `auto` | `fr` | `en`): void {
 
 export function current(): `fr` | `en` {
   if (forced !== `auto`) return forced;
-  let l = ``;
+  let l: string;
   try {
     l = window.localStorage.getItem(`language`) ?? navigator.language ?? ``;
   } catch {

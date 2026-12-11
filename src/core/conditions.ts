@@ -67,7 +67,7 @@ export function normalizeOrder(list: Condition[]): Condition[] {
 /** La premiere ligne non exclue ne peut pas etre en OU : il n y a rien a quoi la relier. */
 function fixFirst(list: Condition[]): Condition[] {
   const first = list.findIndex((x) => x.mode !== `NOT`);
-  if (first >= 0 && list[first].mode === `OR`) return list.map((x, i) => (i === first ? { ...x, mode: `AND` as Mode } : x));
+  if (first >= 0 && list[first].mode === `OR`) return list.map((x, i) => (i === first ? { ...x, mode: `AND` } : x));
   return list;
 }
 

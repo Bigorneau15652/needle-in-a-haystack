@@ -98,7 +98,7 @@ export default class NeedlePlugin extends Plugin {
     await this.engine.flush();
     const totalMs = performance.now() - t0;
     const files = this.engine.size;
-    console.log(`Needle : indexation de ${files} fichiers en ${(totalMs / 1000).toFixed(1)} s (lecture et envoi ${(readMs / 1000).toFixed(1)} s, traitement par le moteur ${((totalMs - readMs) / 1000).toFixed(1)} s)`);
+    console.debug(`Needle : indexation de ${files} fichiers en ${(totalMs / 1000).toFixed(1)} s (lecture et envoi ${(readMs / 1000).toFixed(1)} s, traitement par le moteur ${((totalMs - readMs) / 1000).toFixed(1)} s)`);
     this.showDone(totalMs);
     const report = this.indexer.report(totalMs, files);
     // seules les indexations qui ont reellement lu des fichiers sont gardees : un demarrage a 0,4 s n apprend rien
@@ -195,7 +195,7 @@ export default class NeedlePlugin extends Plugin {
 
   private async detach(state: UiState): Promise<void> {
     // La fenetre s ouvre au centre de la fenetre Obsidian active, donc sur le meme ecran que celle-ci.
-    const w = (typeof activeWindow !== `undefined` ? activeWindow : window) as Window;
+    const w = (typeof activeWindow !== `undefined` ? activeWindow : window);
     const width = Math.min(1100, Math.max(640, w.outerWidth - 120));
     const height = Math.min(760, Math.max(480, w.outerHeight - 120));
     const x = Math.round(w.screenX + (w.outerWidth - width) / 2);

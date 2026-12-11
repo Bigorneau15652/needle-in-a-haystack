@@ -185,7 +185,7 @@ export function renderGraph(container: HTMLElement, nb: Neighborhood, opts: Grap
         opts.onOpen?.(path);
       });
       g.addEventListener(`keydown`, (ev) => {
-        if ((ev as KeyboardEvent).key === `Enter`) opts.onOpen?.(path);
+        if (ev.key === `Enter`) opts.onOpen?.(path);
       });
     }
   }
@@ -197,20 +197,20 @@ export function renderGraph(container: HTMLElement, nb: Neighborhood, opts: Grap
     const apply = () => world.setAttribute(`transform`, `translate(${tx} ${ty}) scale(${scale})`);
     svg.addEventListener(`wheel`, (ev) => {
       ev.preventDefault();
-      const k = (ev as WheelEvent).deltaY < 0 ? 1.1 : 0.9;
+      const k = ev.deltaY < 0 ? 1.1 : 0.9;
       scale = Math.max(0.3, Math.min(4, scale * k));
       apply();
     });
     let drag: { x: number; y: number } | null = null;
     svg.addEventListener(`pointerdown`, (ev) => {
-      const e = ev as PointerEvent;
+      const e = ev;
       if ((e.target as Element).closest(`.needle-g-node`)) return;
       drag = { x: e.clientX, y: e.clientY };
       svg.setPointerCapture(e.pointerId);
     });
     svg.addEventListener(`pointermove`, (ev) => {
       if (!drag) return;
-      const e = ev as PointerEvent;
+      const e = ev;
       const box = svg.getBoundingClientRect();
       const k = w / Math.max(1, box.width);
       tx += (e.clientX - drag.x) * k;

@@ -1,9 +1,10 @@
 {
   "id": "needle-in-a-haystack",
   "name": "Needle in a haystack",
-  "version": "0.10.0",
-  "minAppVersion": "1.5.0",
-  "description": "Moteur de recherche avance : nom, date, signet, tag, propriete, liens, et contenu des PDF, Word, Excel. Advanced search engine for your vault.",
+  "version": "0.11.0",
+  "minAppVersion": "1.5.7",
+  "description": "Search your vault by title, tag, bookmark, folder, date, property and links, and inside PDF, Word and Excel files, with a visual criteria builder.",
   "author": "Bigorneau15652",
+  "authorUrl": "https://github.com/Bigorneau15652",
   "isDesktopOnly": false
 }

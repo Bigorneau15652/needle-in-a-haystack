@@ -23,7 +23,7 @@ function toPropValue(v: unknown): PropValue | undefined {
   return undefined;
 }
 
-const tick = () => new Promise<void>((r) => setTimeout(r, 0));
+const tick = () => new Promise<void>((r) => window.setTimeout(r, 0));
 
 export class VaultIndexer {
   private cacheMap = new Map<string, CacheEntry>();

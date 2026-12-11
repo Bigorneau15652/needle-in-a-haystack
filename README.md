@@ -6,7 +6,7 @@ Advanced search engine for Obsidian: search by name, content, tag, folder, prope
 
 <p align="center"><img src="assets/logo.svg" alt="Logo Needle in a haystack" width="96"></p>
 
-Licence MIT. Statut : version 0.10.0 (bêta), interface complète disponible. L'audit de performance et de sécurité est dans docs/AUDIT.md.
+Licence MIT. Statut : version 0.11.0 (bêta), interface complète disponible. L'audit de performance et de sécurité est dans docs/AUDIT.md.
 
 ## Installation avec BRAT (français)
 
@@ -47,7 +47,9 @@ Features: criteria chips (turn on or off, AND/OR/EXCLUDE), "+ New" menu, sort, c
 
 Copiez `main.js`, `manifest.json` et `styles.css` (dossier `dist` ou page « Releases ») dans un dossier `needle-in-a-haystack` du dossier des modules de votre coffre, puis activez le plugin.
 
-## Confidentialité
+## Confidentialité et divulgations
+
+Disclosures (English): the plugin works entirely offline. It makes no network request, collects no telemetry, shows no ads, requires no account or payment, and reads no file outside your vault. It runs its search index in a Web Worker created from an inline script, and stores extracted document text in the local IndexedDB of Obsidian (clearable in the plugin settings). The only files it writes in your vault are the favorites file (`Recherches.md` in the folder set in the settings) and the optional `.base` exports you request. The source code is open and published under the MIT license.
 
 Le plugin fonctionne entièrement en local. Il n'effectue aucune connexion réseau et n'envoie aucune donnée. Le texte extrait des documents est mémorisé dans la base IndexedDB locale d'Obsidian, et peut être vidé dans les réglages du plugin.
 
