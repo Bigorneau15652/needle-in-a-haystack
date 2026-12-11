@@ -100,6 +100,7 @@ export default class NeedlePlugin extends Plugin {
       favorites: () => this.readFavorites(),
       saveFavorite: (entry) => this.updateFavorites((list) => [...list.filter((x) => x.name !== entry.name), entry]),
       removeFavorite: (name) => this.updateFavorites((list) => list.filter((x) => x.name !== name)),
+      renameFavorite: (oldName, newName) => this.updateFavorites((list) => (list.some((x) => x.name === newName) ? list : list.map((x) => (x.name === oldName ? { ...x, name: newName } : x)))),
       open: (path, newTab) => this.openPath(path, newTab),
       openGraph: (path, depth, state) => void this.openGraph(path, depth, state),
       exportBase: (content, name) => this.exportBase(content, name),

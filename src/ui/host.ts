@@ -24,6 +24,7 @@ export interface UiHost {
   favorites: () => Promise<SavedSearch[]>;
   saveFavorite: (entry: SavedSearch) => Promise<void>;
   removeFavorite: (name: string) => Promise<void>;
+  renameFavorite: (oldName: string, newName: string) => Promise<void>;
   open: (path: string, newTab: boolean) => void;
   openGraph: (path: string, depth: number, state: UiState) => void;
   exportBase: (content: string, name: string) => Promise<void>;
