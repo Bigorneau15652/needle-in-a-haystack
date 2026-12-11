@@ -123,6 +123,16 @@ export class NeedleSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
+      .setName(t(`setOpenWin`))
+      .setDesc(t(`setOpenWinDesc`))
+      .addToggle((tg) =>
+        tg.setValue(s.openInWindow).onChange(async (v) => {
+          s.openInWindow = v;
+          await this.plugin.saveSettings();
+        }),
+      );
+
+    new Setting(containerEl)
       .setName(t(`setCompact`))
       .setDesc(t(`setCompactDesc`))
       .addButton((b) => b.setButtonText(t(`btnPlace`)).onClick(() => void this.plugin.activateCompact()));

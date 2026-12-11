@@ -11,6 +11,7 @@ export interface NeedleSettings {
   language: `auto` | `fr` | `en`;
   history: SavedSearch[];
   favoritesFolder: string;
+  openInWindow: boolean;
 }
 
 export const DEFAULT_SETTINGS: NeedleSettings = {
@@ -24,4 +25,5 @@ export const DEFAULT_SETTINGS: NeedleSettings = {
   language: `auto`,
   history: [],
   favoritesFolder: `Needle in a haystack`,
+  openInWindow: true,
 };
