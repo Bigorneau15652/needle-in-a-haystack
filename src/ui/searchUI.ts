@@ -165,7 +165,7 @@ export class SearchUI {
     const chips = h(`div`, this.critEl, { cls: `needle-chips` });
     for (const c of this.state.conditions) {
       const label = describeShort(c, this.nameOf);
-      const chip = h(`span`, chips, { cls: `needle-chip mode-` + c.mode.toLowerCase() + (c.off ? ` is-off` : ``), attrs: { draggable: `true` } });
+      const chip = h(`span`, chips, { cls: `needle-chip mode-` + c.mode.toLowerCase() + (c.off ? ` is-off` : ``), attrs: { draggable: `true`, "data-id": c.id } });
       const mode = h(`button`, chip, { cls: `needle-chip-mode`, title: s(`clickModeHint`), attrs: { type: `button`, "aria-label": (c.mode === `NOT` ? s(`not`) : c.mode === `OR` ? s(`or`) : s(`and`)) + ` : ` + s(`clickModeHint`) } });
       mode.textContent = c.mode === `NOT` ? s(`not`) : c.mode === `OR` ? s(`or`) : s(`and`);
       mode.addEventListener(`click`, () => this.setConditions(cycleMode(this.state.conditions, c.id)));
@@ -181,8 +181,9 @@ export class SearchUI {
       const x = h(`button`, chip, { cls: `needle-chip-x`, title: s(`remove`), attrs: { type: `button`, "aria-label": s(`remove`) + ` ` + label } });
       icon(x, `close`, 9);
       x.addEventListener(`click`, () => this.setConditions(removeCondition(this.state.conditions, c.id)));
-      this.bindDrag(chip, c.id);
+      this.bindDrag(chip, c.id, chips);
     }
+    this.bindChipsDrag(chips);
     const right = h(`div`, this.critEl, { cls: `needle-crit-actions` });
     const tri = h(`button`, right, { cls: `needle-fbtn`, attrs: { type: `button`, "aria-haspopup": `dialog`, "aria-expanded": `false` } });
     icon(tri, `sort`, 15);
@@ -266,37 +267,83 @@ export class SearchUI {
   }
 
   /** Glisser-deposer d une pastille : elle se place avant ou apres celle qu elle survole. */
-  private bindDrag(chip: HTMLElement, id: string): void {
-    const side = (e: DragEvent): boolean => {
-      const r = chip.getBoundingClientRect();
-      return e.clientX > r.left + r.width / 2;
-    };
-    const unmark = () => chip.classList.remove(`drop-before`, `drop-after`);
+  /** Glisser-deposer : la pastille saisie est retiree de la ligne et les autres s ecartent pour laisser un espace. */
+  private snapshot: Array<{ id: string; el: HTMLElement; rect: DOMRect }> = [];
+  private gapEl: HTMLElement | null = null;
+  private gapIndex = -1;
+
+  private bindDrag(chip: HTMLElement, id: string, chips: HTMLElement): void {
     chip.addEventListener(`dragstart`, (e) => {
       this.dragId = id;
       e.dataTransfer?.setData(`text/plain`, id);
       if (e.dataTransfer) e.dataTransfer.effectAllowed = `move`;
-      chip.classList.add(`is-dragging`);
+      const width = chip.getBoundingClientRect().width;
+      chips.style.setProperty(`--needle-gap`, width + `px`);
+      // Le retrait de la pastille doit se faire apres la prise en compte du glisser par le navigateur.
+      setTimeout(() => {
+        if (this.dragId !== id) return;
+        chip.classList.add(`is-lifted`);
+        this.snapshot = Array.from(chips.querySelectorAll<HTMLElement>(`.needle-chip`))
+          .filter((el) => el !== chip)
+          .map((el) => ({ id: el.dataset.id ?? ``, el, rect: el.getBoundingClientRect() }));
+      }, 0);
     });
     chip.addEventListener(`dragend`, () => {
       this.dragId = null;
-      chip.classList.remove(`is-dragging`);
+      this.removeGap();
+      chip.classList.remove(`is-lifted`);
     });
-    chip.addEventListener(`dragover`, (e) => {
-      if (this.dragId === null || this.dragId === id) return;
+  }
+
+  private removeGap(): void {
+    this.gapEl?.remove();
+    this.gapEl = null;
+    this.gapIndex = -1;
+    this.snapshot = [];
+  }
+
+  /** Position d insertion d apres les positions des pastilles au debut du deplacement. */
+  private insertIndex(x: number, y: number): number {
+    for (let k = 0; k < this.snapshot.length; k++) {
+      const r = this.snapshot[k].rect;
+      if (y < r.top || (y <= r.bottom && x < r.left + r.width / 2)) return k;
+    }
+    return this.snapshot.length;
+  }
+
+  private bindChipsDrag(chips: HTMLElement): void {
+    chips.addEventListener(`dragover`, (e) => {
+      if (this.dragId === null || this.snapshot.length === 0) return;
       e.preventDefault();
-      const after = side(e);
-      chip.classList.toggle(`drop-before`, !after);
-      chip.classList.toggle(`drop-after`, after);
+      const k = this.insertIndex(e.clientX, e.clientY);
+      if (k === this.gapIndex && this.gapEl) return;
+      this.gapIndex = k;
+      const before = k < this.snapshot.length ? this.snapshot[k].el : null;
+      if (!this.gapEl) this.gapEl = h(`span`, null, { cls: `needle-chip-gap` });
+      chips.insertBefore(this.gapEl, before);
+      const gap = this.gapEl;
+      gap.classList.remove(`is-open`);
+      void gap.offsetWidth;
+      gap.classList.add(`is-open`);
     });
-    chip.addEventListener(`dragleave`, unmark);
-    chip.addEventListener(`drop`, (e) => {
+    chips.addEventListener(`dragleave`, (e) => {
+      // On ne retire l espace que si le pointeur est reellement sorti de la ligne (les dragleave internes sont ignores).
+      const r = chips.getBoundingClientRect();
+      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return;
+      this.gapEl?.remove();
+      this.gapEl = null;
+      this.gapIndex = -1;
+    });
+    chips.addEventListener(`drop`, (e) => {
       e.preventDefault();
       const from = this.dragId;
-      const after = side(e);
-      unmark();
+      const k = this.gapIndex >= 0 ? this.gapIndex : this.insertIndex(e.clientX, e.clientY);
+      const snap = this.snapshot;
       this.dragId = null;
-      if (from !== null && from !== id) this.setConditions(moveCondition(this.state.conditions, from, id, after));
+      this.removeGap();
+      if (from === null || snap.length === 0) return;
+      const target = k < snap.length ? snap[k] : snap[snap.length - 1];
+      this.setConditions(moveCondition(this.state.conditions, from, target.id, k >= snap.length));
     });
   }
 

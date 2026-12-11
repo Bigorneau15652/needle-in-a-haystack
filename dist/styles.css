@@ -51,8 +51,6 @@
 .needle-chip-body { background: transparent; border: 0; box-shadow: none; padding: 0; height: auto; color: inherit; font: inherit; cursor: pointer; }
 .needle-chip { padding-right: 4px; cursor: grab; }
 .needle-chip.is-dragging { opacity: 0.4; }
-.needle-chip.drop-before { box-shadow: -3px 0 0 var(--interactive-accent); }
-.needle-chip.drop-after { box-shadow: 3px 0 0 var(--interactive-accent); }
 .needle-chip-more { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 22px; padding: 0; border: 0; border-radius: var(--radius-s); background: transparent; color: inherit; cursor: pointer; box-shadow: none; }
 .needle-chip-more:hover { background: var(--background-modifier-hover); }
 .needle-chip-more svg { stroke-width: 3.4; }
@@ -250,3 +248,14 @@
 .needle-chip.is-off .needle-cp-field,
 .needle-chip.is-off .needle-cp-op,
 .needle-chip.is-off .needle-cp-value { color: var(--text-faint); }
+
+/* Glisser-deposer : la pastille saisie disparait de la ligne, les autres s ecartent. */
+.needle-chip.is-lifted { display: none; }
+.needle-chip-gap { display: inline-block; flex: none; box-sizing: border-box; width: 0; height: 30px; border: 2px dashed var(--interactive-accent); border-radius: 15px; background: var(--background-modifier-hover); opacity: 0.8; transition: width 0.15s ease; }
+.needle-chip-gap.is-open { width: var(--needle-gap, 120px); }
+@media (prefers-reduced-motion: reduce) { .needle-chip-gap { transition: none; } }
+
+/* Boutons de combinaison ET / OU / NON : texte jamais coupe, quel que soit le theme. */
+.needle-modeseg { display: flex; width: 100%; box-sizing: border-box; }
+.needle-seg button { height: auto; min-height: 30px; padding: 5px 10px; line-height: 1.3; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; }
+.needle-modeseg button { flex: 1 1 0; }
