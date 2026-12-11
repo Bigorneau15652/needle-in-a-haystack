@@ -6,7 +6,7 @@ Advanced search engine for Obsidian: search by name, content, tag, folder, prope
 
 <p align="center"><img src="assets/logo.svg" alt="Logo Needle in a haystack" width="96"></p>
 
-Licence MIT. Statut : version 0.4.2 (bêta), interface complète disponible.
+Licence MIT. Statut : version 0.4.3 (bêta), interface complète disponible.
 
 ## Installation avec BRAT (français)
 

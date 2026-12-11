@@ -259,3 +259,6 @@
 .needle-modeseg { display: flex; width: 100%; box-sizing: border-box; }
 .needle-seg button { height: auto; min-height: 30px; padding: 5px 10px; line-height: 1.3; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; }
 .needle-modeseg button { flex: 1 1 0; }
+
+/* Fenetre de modification : les blocs ne se compriment jamais (cause du texte ET OU NON coupe quand le contenu depasse la hauteur maximale). */
+.needle-pop > * { flex-shrink: 0; }
