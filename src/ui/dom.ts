@@ -12,7 +12,14 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, parent: Element
   if (opts.cls) e.className = opts.cls;
   if (opts.text !== undefined) e.textContent = opts.text;
   if (opts.title) e.title = opts.title;
-  if (opts.attrs) for (const [k, v] of Object.entries(opts.attrs)) e.setAttribute(k, v);
+  if (opts.attrs) {
+    for (const [k, v] of Object.entries(opts.attrs)) {
+      // Obsidian transforme aria-label en infobulle : on evite le doublon avec title,
+      // et les infobulles parasites sur les conteneurs (div).
+      if (k === `aria-label` && (opts.title || tag === `div`)) continue;
+      e.setAttribute(k, v);
+    }
+  }
   parent?.appendChild(e);
   return e;
 }

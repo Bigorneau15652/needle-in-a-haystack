@@ -227,3 +227,26 @@
 .needle-g-legend { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--text-muted); font-size: var(--font-ui-smaller); padding-top: 8px; border-top: 1px solid var(--background-modifier-border); }
 .needle-g-legend .needle-g-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
 .needle-g-legend .needle-g-dot.is-match { background: var(--interactive-accent); border-color: var(--interactive-accent); }
+
+/* Pastilles : aucun filet ni fond gris a l interieur, quel que soit le theme Obsidian. */
+.needle-chip button.needle-chip-body,
+.needle-chip button.needle-chip-more,
+.needle-chip button.needle-chip-mode {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 0 !important;
+  outline-offset: 1px;
+  box-shadow: none !important;
+}
+.needle-chip button.needle-chip-body,
+.needle-chip button.needle-chip-more { background: transparent !important; }
+.needle-chip button.needle-chip-more:hover { background: var(--background-modifier-hover) !important; }
+.needle-chip button.needle-chip-body { display: inline-flex; align-items: baseline; gap: 5px; padding: 0 2px; height: auto; line-height: 1.2; }
+.needle-cp-field { font-weight: 400; color: var(--text-muted); }
+.needle-cp-op { font-style: italic; font-weight: 400; color: var(--text-muted); }
+.needle-cp-value { font-weight: 700; color: inherit; }
+.needle-chip.mode-not .needle-cp-field,
+.needle-chip.mode-not .needle-cp-op { color: inherit; opacity: 0.8; }
+.needle-chip.is-off .needle-cp-field,
+.needle-chip.is-off .needle-cp-op,
+.needle-chip.is-off .needle-cp-value { color: var(--text-faint); }
