@@ -280,3 +280,20 @@
 .needle-fav-msg { color: var(--needle-not); min-height: 0; }
 .needle-hist-ask { flex: 1; min-width: 0; align-self: center; font-size: var(--font-ui-small); overflow-wrap: anywhere; }
 .needle-pop-input.is-invalid { border-color: var(--needle-not-bd); }
+
+/* Adaptation a la largeur : rien ne depasse, les elements passent a la ligne. */
+.needle-ghead { flex-wrap: wrap; }
+.needle-ghead .needle-gtoggle { flex: 1 1 auto; min-width: 0; text-align: left; flex-wrap: wrap; row-gap: 2px; }
+.needle-ghead .needle-linkbtn { flex: none; white-space: nowrap; margin-left: auto; }
+.needle-prev-actions { flex-wrap: wrap; }
+.needle-prev-actions .needle-btn { white-space: nowrap; }
+@media (max-width: 720px) { .needle-hint, .needle-read-hint { display: none; } }
+@media (max-width: 520px) {
+  .needle-main { flex-direction: column; }
+  .needle-list { width: auto; max-height: 45%; border-right: 0; border-bottom: 1px solid var(--background-modifier-border); }
+  .needle-preview { flex: 1 1 0; min-height: 0; }
+}
+@media (max-width: 560px) {
+  .needle-read-row { flex-wrap: wrap; }
+}
+.needle-foot { flex-wrap: wrap; row-gap: 2px; }
