@@ -28,8 +28,9 @@ jobs:
       - run: npm test
       - run: npm run build
       - name: Verifier que l etiquette correspond a la version du plugin
+        env:
+          TAG: ${{ inputs.version || github.ref_name }}
         run: |
-          TAG="${{ inputs.version || github.ref_name }}"
           V=$(node -p "require('./manifest.json').version")
           if [ "$V" != "$TAG" ]; then
             echo "La version ${TAG} ne correspond pas a manifest.json (${V})"
@@ -38,8 +39,8 @@ jobs:
       - name: Creer la publication
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.version || github.ref_name }}
         run: |
-          TAG="${{ inputs.version || github.ref_name }}"
           gh release create "${TAG}" main.js manifest.json styles.css \
             --target "${GITHUB_SHA}" \
             --title "Needle in a haystack ${TAG}" \

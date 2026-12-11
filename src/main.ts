@@ -1,6 +1,7 @@
+import { safeFolder } from "./core/paths";
 import { addIcon, Notice, Platform, Plugin, TFile, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
 import { SearchEngine } from "./core/engine";
-import { FAVORITES_FILE, parseFavorites, pushHistory, serializeFavorites, type SavedSearch } from "./core/favorites";
+import { cleanSaved, FAVORITES_FILE, parseFavorites, pushHistory, serializeFavorites, type SavedSearch } from "./core/favorites";
 import { describeShort } from "./ui/describe";
 import type { UiHost, UiState } from "./ui/host";
 import { s as ui } from "./ui/strings";
@@ -173,8 +174,7 @@ export default class NeedlePlugin extends Plugin {
   }
 
   private favoritesPath(): string {
-    const folder = this.settings.favoritesFolder.trim().replace(/^\/+|\/+$/g, ``);
-    return (folder ? folder + `/` : ``) + FAVORITES_FILE;
+    return safeFolder(this.settings.favoritesFolder, DEFAULT_SETTINGS.favoritesFolder) + `/` + FAVORITES_FILE;
   }
 
   private async readFavorites(): Promise<SavedSearch[]> {
@@ -233,8 +233,8 @@ export default class NeedlePlugin extends Plugin {
   async loadSettings(): Promise<void> {
     const saved = (await this.loadData()) as Partial<NeedleSettings> | null;
     this.settings = { ...DEFAULT_SETTINGS, ...(saved ?? {}) };
-    if (!Array.isArray(this.settings.history)) this.settings.history = [];
-    if (typeof this.settings.favoritesFolder !== `string` || this.settings.favoritesFolder.trim() === ``) this.settings.favoritesFolder = DEFAULT_SETTINGS.favoritesFolder;
+    this.settings.history = cleanSaved(this.settings.history);
+    this.settings.favoritesFolder = safeFolder(typeof this.settings.favoritesFolder === `string` ? this.settings.favoritesFolder : ``, DEFAULT_SETTINGS.favoritesFolder);
   }
 
   async saveSettings(): Promise<void> {

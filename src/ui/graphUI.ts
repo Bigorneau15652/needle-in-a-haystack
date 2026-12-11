@@ -90,7 +90,7 @@ export class GraphUI {
     const matches = this.host.engine.matchingPaths({ query: this.state.query, conditions: this.state.conditions });
     const linked = nb.nodes.length - 1;
     const matched = nb.nodes.filter((n) => n.level > 0 && matches.has(n.path)).length;
-    this.info.textContent = `${linked} ${s(`linkedFiles`)}${this.state.query.trim() || this.state.conditions.length ? `, ${s(`matchCount`)} ${matched} ${s(`containSearch`)}` : ``}`;
+    this.info.textContent = `${linked} ${s(`linkedFiles`)}${this.state.query.trim() || this.state.conditions.length ? `, ${s(`matchCount`)} ${matched} ${s(`containSearch`)}` : ``}${nb.truncated ? ` (${s(`graphLimited`)})` : ``}`;
     let tags: Map<string, string[]> | undefined;
     if (this.showTags) {
       tags = new Map();

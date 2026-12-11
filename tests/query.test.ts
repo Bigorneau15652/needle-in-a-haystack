@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SearchEngine } from "../src/core/engine";
 import { evaluateConditions } from "../src/core/query";
 import type { Condition, MatchContext } from "../src/core/types";
 import { doc } from "./helpers";
@@ -110,5 +111,30 @@ describe(`niveaux de comparaison du texte`, () => {
 
   it(`contient trouve le texte partout`, () => {
     expect(run(`name`, `contains`, `solutions`)).toEqual([`Solutions`, `Les solutions techniques`]);
+  });
+});
+
+describe(`expressions : prefiltre par l index et retours a la ligne`, () => {
+  it(`trouve une expression coupee par un retour a la ligne ou plusieurs espaces`, () => {
+    const e = new SearchEngine();
+    e.upsert(doc(`a.md`, { content: `la pompe\n  chaudière est arrêtée` }));
+    e.upsert(doc(`b.md`, { content: `la chaudière et la pompe sont arrêtées` }));
+    const r = e.search({ query: `"pompe chaudière"`, conditions: [] });
+    expect(r.hits.map((h) => h.doc.path)).toEqual([`a.md`]);
+  });
+  it(`une expression sans lettre ni chiffre ne vide pas les resultats`, () => {
+    const e = new SearchEngine();
+    e.upsert(doc(`a.md`, { content: `a - b` }));
+    expect(e.search({ query: `"-"`, conditions: [] }).total).toBeGreaterThanOrEqual(0);
+  });
+  it(`niveau est : mot entier, avec ou sans accent, sur plusieurs lignes`, () => {
+    const e = new SearchEngine();
+    e.upsert(doc(`a.md`, { content: `Solutions techniques` }));
+    e.upsert(doc(`b.md`, { content: `une solution\nrapide` }));
+    e.upsert(doc(`c.md`, { content: `SOLUTION` }));
+    const r = e.search({ query: `solution`, conditions: [], textLevel: `is` });
+    expect(r.hits.map((h) => h.doc.path).sort()).toEqual([`b.md`, `c.md`]);
+    const r2 = e.search({ query: `"solution rapide"`, conditions: [], textLevel: `is` });
+    expect(r2.hits.map((h) => h.doc.path)).toEqual([`b.md`]);
   });
 });

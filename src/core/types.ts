@@ -114,4 +114,6 @@ export interface GraphEdge {
 export interface Neighborhood {
   nodes: GraphNode[];
   edges: GraphEdge[];
+  /** Vrai si le voisinage a ete tronque pour garder un graphique lisible et rapide. */
+  truncated?: boolean;
 }
