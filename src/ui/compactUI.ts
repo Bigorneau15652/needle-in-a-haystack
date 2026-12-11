@@ -1,5 +1,5 @@
 import { removeCondition } from "../core/conditions";
-import type { Condition, Hit } from "../core/types";
+import type { Condition, Hit, SearchResponse, SortKey } from "../core/types";
 import { describeShort } from "./describe";
 import { clear, h, icon } from "./dom";
 import type { UiHost, UiState } from "./host";
@@ -32,9 +32,12 @@ export class CompactUI {
     this.popovers = new PopoverHost(this.root);
     this.build();
     this.run();
+    // quand l indexation se termine, la liste affichee est recalculee
+    this.unsubscribe = host.engine.onSettled(() => this.run());
   }
 
   destroy(): void {
+    this.unsubscribe?.();
     if (this.timer !== null) window.clearTimeout(this.timer);
     this.popovers.close();
     this.root.remove();
@@ -114,8 +117,18 @@ export class CompactUI {
     }
   }
 
+  private runToken = 0;
+  private unsubscribe: (() => void) | null = null;
+
   private run(): void {
-    const res = this.host.engine.search({ query: this.state.query, conditions: this.state.conditions, limit: Math.min(60, this.host.maxResults()), sort: this.state.query.trim() ? `relevance` : `modified` });
+    const token = ++this.runToken;
+    const req = { query: this.state.query, conditions: this.state.conditions, limit: Math.min(60, this.host.maxResults()), sort: (this.state.query.trim() ? `relevance` : `modified`) as SortKey };
+    void this.host.engine.search(req).then((res) => {
+      if (token === this.runToken) this.showResults(res);
+    });
+  }
+
+  private showResults(res: SearchResponse): void {
     this.hits = res.hits;
     this.infoEl.textContent = `${res.total} ${res.total > 1 ? s(`results`) : s(`result`)}`;
     clear(this.listEl);

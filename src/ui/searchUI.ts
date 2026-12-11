@@ -2,7 +2,7 @@ import { cycleMode, moveCondition, removeCondition, setMode, shiftCondition } fr
 import { toBaseFile } from "../core/base";
 import { makeSnippet } from "../core/snippet";
 import { searchKey, type SavedSearch } from "../core/favorites";
-import type { Condition, Hit, Mode, Neighborhood, SortDir, SortKey, TextLevel } from "../core/types";
+import type { Condition, Hit, Mode, Neighborhood, SearchResponse, SortDir, SortKey, TextLevel } from "../core/types";
 import { describeShort, describeParts, fieldLabel, readSentence } from "./describe";
 import { clear, h, icon } from "./dom";
 import { renderGraph } from "./graph";
@@ -65,6 +65,8 @@ export class SearchUI {
     this.build();
     void this.refreshFavs();
     this.run();
+    // quand l indexation se termine, la liste affichee est recalculee (la selection est conservee si possible)
+    this.unsubscribe = host.engine.onSettled(() => this.run());
   }
 
   focus(): void {
@@ -73,6 +75,7 @@ export class SearchUI {
   }
 
   destroy(): void {
+    this.unsubscribe?.();
     if (this.timer !== null) window.clearTimeout(this.timer);
     this.flushHistory();
     this.popovers.close();
@@ -618,8 +621,19 @@ export class SearchUI {
     this.host.pushHistory(this.current());
   }
 
+  private runToken = 0;
+  private unsubscribe: (() => void) | null = null;
+
   run(): void {
-    const res = this.host.engine.search({ query: this.state.query, conditions: this.state.conditions, limit: this.host.maxResults(), sort: this.state.sort as SortKey, sortDir: this.state.sortDir, textLevel: this.state.level });
+    const token = ++this.runToken;
+    const req = { query: this.state.query, conditions: this.state.conditions, limit: this.host.maxResults(), sort: this.state.sort as SortKey, sortDir: this.state.sortDir, textLevel: this.state.level };
+    void this.host.engine.search(req).then((res) => {
+      // une reponse arrivee apres une recherche plus recente est ignoree
+      if (token === this.runToken) this.showResults(res);
+    });
+  }
+
+  private showResults(res: SearchResponse): void {
     this.hits = res.hits;
     this.lastTerms = [...new Set(res.hits.flatMap((x) => x.terms))];
     this.selected = this.hits.length > 0 ? 0 : -1;
@@ -754,11 +768,13 @@ export class SearchUI {
         });
       }
     }
-    if (doc.content) {
-      h(`div`, this.previewEl, { cls: `needle-sec`, text: s(`extract`) });
-      const sn = makeSnippet(doc.content, hit.terms.length ? hit.terms : this.lastTerms, 420);
-      appendHighlighted(h(`div`, this.previewEl, { cls: `needle-extract` }), sn.text, sn.ranges);
-    }
+    const extractBox = h(`div`, this.previewEl, { cls: `needle-extract-box` });
+    void this.host.engine.contentOf(doc.path).then((full) => {
+      if (!full || !extractBox.isConnected) return;
+      h(`div`, extractBox, { cls: `needle-sec`, text: s(`extract`) });
+      const sn = makeSnippet(full, hit.terms.length ? hit.terms : this.lastTerms, 420);
+      appendHighlighted(h(`div`, extractBox, { cls: `needle-extract` }), sn.text, sn.ranges);
+    });
     const acts = h(`div`, this.previewEl, { cls: `needle-prev-actions` });
     const o1 = h(`button`, acts, { cls: `needle-btn is-primary`, text: s(`open`), attrs: { type: `button` } });
     o1.addEventListener(`click`, () => this.openSelected(false));
@@ -795,17 +811,19 @@ export class SearchUI {
   }
 
   private drawGraph(box: HTMLElement, nb: Neighborhood): void {
-    const matches = this.host.engine.matchingPaths({ query: this.state.query, conditions: this.state.conditions });
-    renderGraph(box, nb, {
-      width: 480,
-      height: 300,
-      matches,
-      label: this.nameOf,
-      onSelect: (p) => {
-        const i = this.hits.findIndex((x) => x.doc.path === p);
-        if (i >= 0) this.choose(i, true);
-      },
-      onOpen: (p) => this.host.open(p, false),
+    void this.host.engine.matchingPaths({ query: this.state.query, conditions: this.state.conditions }).then((matches) => {
+      if (!box.isConnected) return;
+      renderGraph(box, nb, {
+        width: 480,
+        height: 300,
+        matches,
+        label: this.nameOf,
+        onSelect: (p) => {
+          const i = this.hits.findIndex((x) => x.doc.path === p);
+          if (i >= 0) this.choose(i, true);
+        },
+        onOpen: (p) => this.host.open(p, false),
+      });
     });
   }
 }

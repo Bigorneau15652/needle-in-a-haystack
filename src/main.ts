@@ -1,6 +1,7 @@
 import { safeFolder } from "./core/paths";
 import { addIcon, Notice, Platform, Plugin, TFile, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
-import { SearchEngine } from "./core/engine";
+import { LocalBackend } from "./core/backend";
+import { SearchHub } from "./core/hub";
 import { cleanSaved, FAVORITES_FILE, parseFavorites, pushHistory, serializeFavorites, type SavedSearch } from "./core/favorites";
 import { describeShort } from "./ui/describe";
 import type { UiHost, UiState } from "./ui/host";
@@ -8,6 +9,7 @@ import { s as ui } from "./ui/strings";
 import { TextCache } from "./obsidian/cache";
 import { setLanguage, t } from "./obsidian/i18n";
 import { VaultIndexer } from "./obsidian/indexer";
+import { createBackend } from "./obsidian/workerFactory";
 import { LOGO_ID, LOGO_INNER } from "./obsidian/logo";
 import { NeedleSettingTab } from "./obsidian/settingTab";
 import { DEFAULT_SETTINGS, type NeedleSettings } from "./obsidian/settings";
@@ -18,7 +20,7 @@ const OBSIDIAN_TYPES = new Set([`md`, `pdf`, `png`, `jpg`, `jpeg`, `gif`, `svg`,
 
 export default class NeedlePlugin extends Plugin {
   settings: NeedleSettings = { ...DEFAULT_SETTINGS };
-  engine = new SearchEngine();
+  engine!: SearchHub;
   indexer!: VaultIndexer;
   private cache!: TextCache;
   private statusEl: HTMLElement | null = null;
@@ -30,6 +32,10 @@ export default class NeedlePlugin extends Plugin {
     setLanguage(this.settings.language);
     addIcon(LOGO_ID, LOGO_INNER);
 
+    // la recherche tourne dans un processus separe sur ordinateur ; sur mobile elle reste sur le fil principal
+    const made = createBackend(!Platform.isMobile);
+    this.engine = new SearchHub(made.backend);
+    made.backend.onDead?.(() => this.fallBackToMainThread());
     this.cache = new TextCache(`needle-in-a-haystack:` + this.app.vault.getName());
     await this.cache.open();
     this.indexer = new VaultIndexer(this.app, this.engine, this.cache, () => this.settings, (p) => this.showProgress(p.done, p.total));
@@ -65,6 +71,7 @@ export default class NeedlePlugin extends Plugin {
   onunload(): void {
     if (this.hideTimer !== null) window.clearTimeout(this.hideTimer);
     this.cache?.close();
+    this.engine?.dispose();
   }
 
   private async start(): Promise<void> {
@@ -81,6 +88,20 @@ export default class NeedlePlugin extends Plugin {
     this.engine.clear();
     await this.indexer.fullScan();
     this.indexer.refreshAllMeta();
+  }
+
+  /** Si le processus separe ne demarre pas ou s arrete, la recherche continue sur le fil principal (plus lent mais complete). */
+  private fellBack = false;
+  private fallBackToMainThread(): void {
+    if (this.fellBack) return;
+    this.fellBack = true;
+    console.warn(`Needle : le processus de recherche s est arrete, la recherche continue sur le fil principal.`);
+    this.engine.useBackend(new LocalBackend());
+    void (async () => {
+      // on attend la fin d une indexation en cours avant d en relancer une complete sur le nouveau moteur
+      while (this.indexer.busy) await new Promise<void>((r) => window.setTimeout(r, 250));
+      await this.rebuild();
+    })();
   }
 
   private onFile(f: TAbstractFile): void {

@@ -1,5 +1,6 @@
 import MiniSearch from "minisearch";
 import { fold, stripHash } from "./normalize";
+import type { DocMeta } from "./protocol";
 import { evaluateConditions } from "./query";
 import { makeSnippet } from "./snippet";
 import type {
@@ -293,6 +294,21 @@ export class SearchEngine {
       for (const s of scored) s.terms = [...s.terms, ...phrases];
     }
     return { scored, terms, sort };
+  }
+
+  /** Texte complet d un document ou chaine vide. */
+  contentOf(path: string): string {
+    return this.docs.get(path)?.content ?? ``;
+  }
+
+  /** Met a jour tags, proprietes, titres et liens sans toucher au texte ; ne fait rien si rien n a change. */
+  updateMeta(path: string, meta: DocMeta): boolean {
+    const d = this.docs.get(path);
+    if (!d) return false;
+    const tags = meta.tags.map(stripHash);
+    if (JSON.stringify([d.tags, d.properties, d.links, d.headings]) === JSON.stringify([tags, meta.properties, meta.links, meta.headings])) return false;
+    this.upsert({ ...d, ...meta });
+    return true;
   }
 
   /** Chemins de tous les documents qui correspondent (sans extraits), pour colorer le graphique. */

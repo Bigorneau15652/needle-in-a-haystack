@@ -1,5 +1,5 @@
 import { getAllTags, Platform, type App, type TFile } from "obsidian";
-import type { SearchEngine } from "../core/engine";
+import type { SearchHub } from "../core/hub";
 import { extractContent, isDocumentExt, isIndexable, type Extracted } from "../core/extractors";
 import { extOf, folderOf, nameOf } from "../core/normalize";
 import type { DocRecord, PropValue } from "../core/types";
@@ -31,11 +31,16 @@ export class VaultIndexer {
 
   constructor(
     private readonly app: App,
-    readonly engine: SearchEngine,
+    readonly engine: SearchHub,
     private readonly cache: TextCache,
     private readonly settings: () => NeedleSettings,
     private readonly onProgress: (p: Progress) => void,
   ) {}
+
+  /** Vrai pendant une indexation complete. */
+  get busy(): boolean {
+    return this.running;
+  }
 
   isExcluded(path: string): boolean {
     return this.settings().excludedFolders.some((f) => {
@@ -190,7 +195,7 @@ export class VaultIndexer {
       return;
     }
     const meta = this.metaOf(file);
-    this.engine.upsert({ ...doc, ...meta, headings: meta.headings.length ? meta.headings : doc.headings, bookmarked: doc.bookmarked });
+    this.engine.updateMeta(file.path, { ...meta, headings: meta.headings.length ? meta.headings : doc.headings });
   }
 
   refreshAllMeta(): void {

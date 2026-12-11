@@ -1,4 +1,4 @@
-import type { Condition } from "../core/types";
+import type { Condition, Neighborhood } from "../core/types";
 import { clear, h } from "./dom";
 import { renderGraph } from "./graph";
 import type { UiHost } from "./host";
@@ -87,7 +87,17 @@ export class GraphUI {
       return;
     }
     const nb = this.host.engine.neighborhood(this.state.path, this.state.depth, { incoming: this.showIn, outgoing: this.showOut });
-    const matches = this.host.engine.matchingPaths({ query: this.state.query, conditions: this.state.conditions });
+    const token = ++this.drawToken;
+    const path = this.state.path;
+    void this.host.engine.matchingPaths({ query: this.state.query, conditions: this.state.conditions }).then((matches) => {
+      if (token !== this.drawToken) return;
+      this.paint(nb, matches, path);
+    });
+  }
+
+  private drawToken = 0;
+
+  private paint(nb: Neighborhood, matches: Set<string>, path: string): void {
     const linked = nb.nodes.length - 1;
     const matched = nb.nodes.filter((n) => n.level > 0 && matches.has(n.path)).length;
     this.info.textContent = `${linked} ${s(`linkedFiles`)}${this.state.query.trim() || this.state.conditions.length ? `, ${s(`matchCount`)} ${matched} ${s(`containSearch`)}` : ``}${nb.truncated ? ` (${s(`graphLimited`)})` : ``}`;
@@ -102,7 +112,7 @@ export class GraphUI {
     renderGraph(this.box, nb, {
       width: 1100,
       height: 640,
-      matches: new Set([...matches, this.state.path]),
+      matches: new Set([...matches, path]),
       label: this.nameOf,
       zoomable: true,
       tags,
