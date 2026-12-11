@@ -311,3 +311,8 @@
   max-height: 340px;
   overflow: auto;
 }
+
+/* Masquage d un element sans style en ligne */
+.needle-hidden {
+  display: none !important;
+}

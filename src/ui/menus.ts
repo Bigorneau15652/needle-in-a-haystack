@@ -171,7 +171,7 @@ function listMenu(box: HTMLElement, ctx: MenuCtx, items: Item[], field: Field, o
       };
       row.addEventListener(`click`, act);
       row.addEventListener(`keydown`, (e) => {
-        if ((e as KeyboardEvent).key === `Enter` || (e as KeyboardEvent).key === ` `) {
+        if (e.key === `Enter` || e.key === ` `) {
           e.preventDefault();
           act();
         }
@@ -218,9 +218,9 @@ function dateRow(box: HTMLElement, ctx: MenuCtx, field: `created` | `modified`, 
   for (const o of [`after`, `before`, `between`] as Op[]) h(`option`, op, { text: s(o), attrs: { value: o } });
   const d1 = textInput(box, ``, `date`);
   const d2 = textInput(box, ``, `date`);
-  d2.style.display = `none`;
+  d2.classList.add(`needle-hidden`);
   op.addEventListener(`change`, () => {
-    d2.style.display = op.value === `between` ? `` : `none`;
+    d2.classList.toggle(`needle-hidden`, op.value !== `between`);
   });
   const add = h(`button`, box, { cls: `needle-pop-primary`, text: s(`add`), attrs: { type: `button` } });
   add.addEventListener(`click`, () => {
@@ -248,7 +248,7 @@ function propertyMenu(box: HTMLElement, ctx: MenuCtx, close: () => void): void {
         h(`span`, row, { cls: `needle-pop-count`, text: String(n) });
         row.addEventListener(`click`, () => showValue(k));
         row.addEventListener(`keydown`, (e) => {
-          if ((e as KeyboardEvent).key === `Enter`) showValue(k);
+          if (e.key === `Enter`) showValue(k);
         });
       }
     };
@@ -283,7 +283,7 @@ function propertyMenu(box: HTMLElement, ctx: MenuCtx, close: () => void): void {
     };
     add.addEventListener(`click`, go);
     val.addEventListener(`keydown`, (e) => {
-      if ((e as KeyboardEvent).key === `Enter`) go();
+      if (e.key === `Enter`) go();
     });
     val.focus();
   };
@@ -312,7 +312,7 @@ function notePicker(box: HTMLElement, ctx: MenuCtx, op: `linksTo` | `linkedFrom`
       };
       row.addEventListener(`click`, pick);
       row.addEventListener(`keydown`, (e) => {
-        if ((e as KeyboardEvent).key === `Enter`) pick();
+        if (e.key === `Enter`) pick();
       });
     }
   };
@@ -336,7 +336,7 @@ export function buildMenu(kind: FilterKind, box: HTMLElement, ctx: MenuCtx, clos
       };
       add.addEventListener(`click`, go);
       val.addEventListener(`keydown`, (e) => {
-        if ((e as KeyboardEvent).key === `Enter`) go();
+        if (e.key === `Enter`) go();
       });
       val.focus();
       break;

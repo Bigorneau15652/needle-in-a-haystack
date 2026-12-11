@@ -1,5 +1,4 @@
 import { ItemView, Modal, type App, type WorkspaceLeaf } from "obsidian";
-import type { Condition } from "../core/types";
 import { CompactUI } from "../ui/compactUI";
 import { GraphUI, type GraphState } from "../ui/graphUI";
 import type { UiHost, UiState } from "../ui/host";
@@ -68,9 +67,9 @@ export class SearchView extends ItemView {
 
   async setState(state: unknown, result: { history: boolean }): Promise<void> {
     const st = state as Partial<UiState> | null;
-    this.pending = st && typeof st.query === `string` ? { query: st.query, conditions: (st.conditions ?? []) as Condition[], sort: st.sort ?? `relevance`, sortDir: st.sortDir, level: st.level ?? `contains` } : undefined;
+    this.pending = st && typeof st.query === `string` ? { query: st.query, conditions: (st.conditions ?? []), sort: st.sort ?? `relevance`, sortDir: st.sortDir, level: st.level ?? `contains` } : undefined;
     if (this.ui && this.pending) this.ui.setState(this.pending);
-    await super.setState(state, result as never);
+    await super.setState(state, result);
   }
 
   async onOpen(): Promise<void> {
@@ -153,10 +152,10 @@ export class GraphView extends ItemView {
   async setState(state: unknown, result: { history: boolean }): Promise<void> {
     const st = state as Partial<GraphState> | null;
     if (st && typeof st.path === `string`) {
-      this.state = { path: st.path, depth: st.depth ?? 1, query: st.query ?? ``, conditions: (st.conditions ?? []) as Condition[] };
+      this.state = { path: st.path, depth: st.depth ?? 1, query: st.query ?? ``, conditions: (st.conditions ?? []) };
       this.ui?.setState(this.state);
     }
-    await super.setState(state, result as never);
+    await super.setState(state, result);
   }
 
   async onOpen(): Promise<void> {

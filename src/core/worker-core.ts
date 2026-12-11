@@ -23,7 +23,7 @@ function defaultYield(): (cb: () => void) => void {
       ch.port2.postMessage(0);
     };
   }
-  return (cb) => void setTimeout(cb, 0);
+  return (cb) => void self.setTimeout(cb, 0);
 }
 
 /**

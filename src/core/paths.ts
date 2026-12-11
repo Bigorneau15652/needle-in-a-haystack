@@ -9,6 +9,6 @@ export function safeFolder(input: string, fallback: string): string {
     .split(`/`)
     .map((p) => p.trim())
     .filter((p) => p.length > 0 && p !== `.` && p !== `..`);
-  if (parts.length === 0 || parts[0].toLowerCase() === `.obsidian`) return fallback;
+  if (parts.length === 0 || parts[0].startsWith(`.`)) return fallback;
   return parts.join(`/`);
 }

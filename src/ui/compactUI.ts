@@ -141,7 +141,7 @@ export class CompactUI {
       const go = (e: Event) => this.host.open(hit.doc.path, (e as MouseEvent).ctrlKey || (e as MouseEvent).metaKey);
       row.addEventListener(`click`, go);
       row.addEventListener(`keydown`, (e) => {
-        if ((e as KeyboardEvent).key === `Enter`) go(e);
+        if (e.key === `Enter`) go(e);
       });
     }
   }

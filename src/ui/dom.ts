@@ -7,7 +7,7 @@ export interface HOpts {
 }
 
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, parent: Element | null, opts: HOpts = {}): HTMLElementTagNameMap[K] {
-  const doc = parent?.ownerDocument ?? document;
+  const doc = parent?.ownerDocument ?? activeDocument;
   const e = doc.createElement(tag);
   if (opts.cls) e.className = opts.cls;
   if (opts.text !== undefined) e.textContent = opts.text;

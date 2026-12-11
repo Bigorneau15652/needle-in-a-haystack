@@ -205,7 +205,7 @@ export class SearchUI {
   private buildNew(box: HTMLElement): void {
     box.classList.add(`needle-cascade`);
     const sub = h(`div`, box, { cls: `needle-sub`, attrs: { role: `dialog` } });
-    sub.style.display = `none`;
+    sub.classList.add(`needle-hidden`);
     const rows: HTMLElement[] = [];
     for (const kind of FILTERS) {
       const row = h(`button`, box, { cls: `needle-pop-action needle-pop-cascade`, attrs: { type: `button`, "data-kind": kind, "aria-haspopup": `dialog` } });
@@ -215,7 +215,7 @@ export class SearchUI {
       row.addEventListener(`click`, () => {
         for (const r of rows) r.classList.toggle(`is-selected`, r === row);
         clear(sub);
-        sub.style.display = ``;
+        sub.classList.remove(`needle-hidden`);
         sub.style.width = (MENU_WIDTH[kind] ?? 300) + `px`;
         buildMenu(kind, sub, this.menuCtx(), () => this.popovers.close());
       });
@@ -286,7 +286,7 @@ export class SearchUI {
       const width = chip.getBoundingClientRect().width;
       chips.style.setProperty(`--needle-gap`, width + `px`);
       // Le retrait de la pastille doit se faire apres la prise en compte du glisser par le navigateur.
-      setTimeout(() => {
+      window.setTimeout(() => {
         if (this.dragId !== id) return;
         chip.classList.add(`is-lifted`);
         this.snapshot = Array.from(chips.querySelectorAll<HTMLElement>(`.needle-chip`))
@@ -406,7 +406,7 @@ export class SearchUI {
           const apply = () => update({ value: inp.value.trim() });
           inp.addEventListener(`change`, apply);
           inp.addEventListener(`keydown`, (e) => {
-            if ((e as KeyboardEvent).key === `Enter`) apply();
+            if (e.key === `Enter`) apply();
           });
           if (c.op === `between`) {
             h(`div`, box, { cls: `needle-pop-hint`, text: s(`and2`) });
@@ -552,7 +552,7 @@ export class SearchUI {
       };
       ok.addEventListener(`click`, () => void go());
       input.addEventListener(`keydown`, (e) => {
-        const k = (e as KeyboardEvent).key;
+        const k = e.key;
         if (k === `Enter`) void go();
         if (k === `Escape`) {
           e.stopPropagation();
@@ -567,10 +567,12 @@ export class SearchUI {
       h(`span`, row, { cls: `needle-hist-ask`, text: s(`favDeleteAsk`) + ` ` + fav.name });
       const yes = h(`button`, row, { cls: `needle-pop-primary needle-hist-ok`, text: s(`favYes`), attrs: { type: `button` } });
       const no = h(`button`, row, { cls: `needle-pop-action needle-hist-ok`, text: s(`favNo`), attrs: { type: `button` } });
-      yes.addEventListener(`click`, async () => {
-        await this.host.removeFavorite(fav.name);
-        await this.refreshFavs();
-        render();
+      yes.addEventListener(`click`, () => {
+        void (async () => {
+          await this.host.removeFavorite(fav.name);
+          await this.refreshFavs();
+          render();
+        })();
       });
       no.addEventListener(`click`, () => render());
       no.focus();
@@ -589,8 +591,9 @@ export class SearchUI {
         const row = h(`div`, box, { cls: `needle-hist-row` });
         const star = h(`button`, row, { cls: `needle-hist-star needle-bare` + (fav ? ` is-fav` : ``), title: fav ? s(`favRemove`) : s(`favAdd`), attrs: { type: `button`, "aria-label": fav ? s(`favRemove`) : s(`favAdd`) } });
         icon(star, fav ? `star` : `starOutline`, 14);
-        star.addEventListener(`click`, async (ev) => {
+        star.addEventListener(`click`, (ev) => {
           ev.stopPropagation();
+          void (async () => {
           if (fav) {
             await this.host.removeFavorite(fav.name);
             await this.refreshFavs();
@@ -600,6 +603,7 @@ export class SearchUI {
             await this.refreshFavs();
             render();
           }
+          })();
         });
         const label = this.entryLabel(row, it, it.query.trim() || `(` + s(`allFiles`) + `)`, ``);
         label.addEventListener(`click`, () => this.apply(it));
@@ -626,7 +630,7 @@ export class SearchUI {
 
   run(): void {
     const token = ++this.runToken;
-    const req = { query: this.state.query, conditions: this.state.conditions, limit: this.host.maxResults(), sort: this.state.sort as SortKey, sortDir: this.state.sortDir, textLevel: this.state.level };
+    const req = { query: this.state.query, conditions: this.state.conditions, limit: this.host.maxResults(), sort: this.state.sort, sortDir: this.state.sortDir, textLevel: this.state.level };
     void this.host.engine.search(req).then((res) => {
       // une reponse arrivee apres une recherche plus recente est ignoree
       if (token === this.runToken) this.showResults(res);
@@ -672,7 +676,7 @@ export class SearchUI {
     }
     this.renderUpTo(SearchUI.FIRST_ROWS);
     const win = this.root.ownerDocument.defaultView;
-    const later = (fn: () => void) => (win?.requestAnimationFrame ? win.requestAnimationFrame(() => fn()) : void setTimeout(fn, 16));
+    const later = (fn: () => void) => (win?.requestAnimationFrame ? win.requestAnimationFrame(() => fn()) : void window.setTimeout(fn, 16));
     const next = () => {
       if (token !== this.listToken || this.rendered >= this.hits.length) return;
       this.renderUpTo(this.rendered + SearchUI.CHUNK_ROWS);

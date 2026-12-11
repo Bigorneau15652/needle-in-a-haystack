@@ -13,7 +13,7 @@ export class SearchHub {
   private readonly meta = new SearchEngine();
 
   private listeners = new Set<() => void>();
-  private idleTimer: ReturnType<typeof setTimeout> | null = null;
+  private idleTimer: number | null = null;
 
   constructor(private backend: SearchBackend) {
     this.listen(backend);
@@ -21,8 +21,8 @@ export class SearchHub {
 
   private listen(b: SearchBackend): void {
     b.onIdle(() => {
-      if (this.idleTimer !== null) clearTimeout(this.idleTimer);
-      this.idleTimer = setTimeout(() => {
+      if (this.idleTimer !== null) window.clearTimeout(this.idleTimer);
+      this.idleTimer = window.setTimeout(() => {
         this.idleTimer = null;
         for (const cb of [...this.listeners]) cb();
       }, 300);
@@ -94,7 +94,7 @@ export class SearchHub {
     this.backend.clear();
   }
   dispose(): void {
-    if (this.idleTimer !== null) clearTimeout(this.idleTimer);
+    if (this.idleTimer !== null) window.clearTimeout(this.idleTimer);
     this.listeners.clear();
     this.backend.dispose();
   }

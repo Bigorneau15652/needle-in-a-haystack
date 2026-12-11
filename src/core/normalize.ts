@@ -1,5 +1,5 @@
-const ASCII_ONLY = /^[\x00-\x7f]*$/;
-const NEEDS_FOLD = /[A-Z]|[^\x00-\x7f]/g;
+const NON_ASCII = /[\u0080-\uffff]/;
+const NEEDS_FOLD = /[A-Z\u0080-\uffff]/g;
 const accentCache = new Map<string, string>();
 
 function foldChar(ch: string): string {
@@ -19,7 +19,7 @@ function foldChar(ch: string): string {
  * texte normalise pour surligner le texte d origine.
  */
 export function fold(input: string): string {
-  if (ASCII_ONLY.test(input)) return input.toLowerCase();
+  if (!NON_ASCII.test(input)) return input.toLowerCase();
   return input.replace(NEEDS_FOLD, foldChar);
 }
 
