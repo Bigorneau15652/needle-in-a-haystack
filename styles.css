@@ -49,6 +49,24 @@
 .needle-chip.mode-not .needle-chip-mode { background: var(--needle-not-bg); color: var(--needle-not); }
 .needle-chip.is-off .needle-chip-mode { background: var(--background-modifier-hover); color: var(--text-faint); }
 .needle-chip-body { background: transparent; border: 0; box-shadow: none; padding: 0; height: auto; color: inherit; font: inherit; cursor: pointer; }
+.needle-chip { padding-right: 4px; cursor: grab; }
+.needle-chip.is-dragging { opacity: 0.4; }
+.needle-chip.drop-before { box-shadow: -3px 0 0 var(--interactive-accent); }
+.needle-chip.drop-after { box-shadow: 3px 0 0 var(--interactive-accent); }
+.needle-chip-more { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 22px; padding: 0; border: 0; border-radius: var(--radius-s); background: transparent; color: inherit; cursor: pointer; box-shadow: none; }
+.needle-chip-more:hover { background: var(--background-modifier-hover); }
+.needle-chip-more svg { stroke-width: 3.4; }
+.needle-chip-more:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
+.needle-read-row { display: flex; align-items: center; gap: 12px; }
+.needle-read-row .needle-read { flex: 1; min-width: 0; }
+.needle-modeseg { display: flex; }
+.needle-modeseg button { flex: 1; font-weight: 700; letter-spacing: 0.04em; }
+.needle-modeseg button.mode-and.is-on { background: var(--needle-and-bg); color: var(--needle-and); }
+.needle-modeseg button.mode-or.is-on { background: var(--needle-or-bg); color: var(--needle-or); }
+.needle-modeseg button.mode-not.is-on { background: var(--needle-not-bg); color: var(--needle-not); }
+.needle-modeseg button:disabled { opacity: 0.4; cursor: not-allowed; }
+.needle-modeseg-row { display: flex; gap: 8px; }
+.needle-modeseg-row .needle-btn { flex: 1; }
 .needle-chip-x { position: absolute; top: -7px; right: -5px; display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1px solid var(--background-primary); background: var(--background-modifier-border-hover); color: var(--text-normal); cursor: pointer; box-shadow: none; }
 .needle-chip-mode:focus-visible, .needle-chip-body:focus-visible, .needle-chip-x:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
 .needle-level { height: 28px; font-size: var(--font-ui-smaller); }

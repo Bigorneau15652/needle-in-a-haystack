@@ -19,6 +19,7 @@ export function fieldLabel(c: Pick<Condition, `field` | `key`>): string {
 
 export function opText(field: Field, op: Op): string {
   if (field === `folder` && op === `contains`) return s(`inFolder`);
+  if (field === `bookmark`) return op === `isFalse` ? s(`notInBookmarks`) : s(`inBookmarks`);
   return s(op);
 }
 
@@ -73,7 +74,7 @@ export function readSentence(conditions: Condition[], nameOf?: (path: string) =>
   });
   negatives.forEach((c, i) => {
     if (out.length > 0 || i > 0) out.push({ text: ` ` + s(`except`) + ` `, kind: `not` });
-    else out.push({ text: s(`except`) + ` `, kind: `not` });
+    else out.push({ text: s(`not`) + ` `, kind: `not` });
     out.push({ text: describeShort(c, nameOf), kind: `plain` });
   });
   return out;

@@ -70,3 +70,26 @@ describe(`export Bases des niveaux de comparaison`, () => {
     expect(toBaseExpression(makeCondition(`name`, `is`, { value: `Solution` }))).toBe(`file.name.lower() == "solution"`);
   });
 });
+
+describe(`modification directe et deplacement des pastilles`, () => {
+  const a = makeCondition(`tag`, `is`, { value: `a` });
+  const b = makeCondition(`tag`, `is`, { value: `b` }, `OR`);
+  const x = makeCondition(`folder`, `contains`, { value: `Archives` }, `NOT`);
+  const ids = (l: Array<{ id: string }>) => l.map((c) => c.id);
+
+  it(`setMode fixe la combinaison sans passer par le cycle`, async () => {
+    const { setMode } = await import(`../src/core/conditions`);
+    expect(setMode([a, b], b.id, `NOT`).map((c) => c.mode)).toEqual([`AND`, `NOT`]);
+    expect(setMode([a, b], a.id, `OR`).map((c) => c.mode)).toEqual([`AND`, `OR`]);
+  });
+
+  it(`deplacer garde les exclusions a la fin et corrige la premiere ligne`, async () => {
+    const { moveCondition, shiftCondition } = await import(`../src/core/conditions`);
+    const moved = moveCondition([a, b, x], b.id, a.id, false);
+    expect(ids(moved)).toEqual([b.id, a.id, x.id]);
+    expect(moved[0].mode).toBe(`AND`);
+    expect(ids(moveCondition([a, b, x], a.id, x.id, true))).toEqual([b.id, a.id, x.id]);
+    expect(ids(shiftCondition([a, b, x], a.id, 1))).toEqual([b.id, a.id, x.id]);
+    expect(ids(shiftCondition([a, b, x], a.id, -1))).toEqual([a.id, b.id, x.id]);
+  });
+});

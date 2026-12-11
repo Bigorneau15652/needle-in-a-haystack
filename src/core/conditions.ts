@@ -63,3 +63,33 @@ export function cycleMode(list: Condition[], id: string): Condition[] {
 export function normalizeOrder(list: Condition[]): Condition[] {
   return [...list.filter((x) => x.mode !== `NOT`), ...list.filter((x) => x.mode === `NOT`)];
 }
+
+/** La premiere ligne non exclue ne peut pas etre en OU : il n y a rien a quoi la relier. */
+function fixFirst(list: Condition[]): Condition[] {
+  const first = list.findIndex((x) => x.mode !== `NOT`);
+  if (first >= 0 && list[first].mode === `OR`) return list.map((x, i) => (i === first ? { ...x, mode: `AND` as Mode } : x));
+  return list;
+}
+
+/** Fixe directement la combinaison d une ligne : ET, OU ou NON. */
+export function setMode(list: Condition[], id: string, mode: Mode): Condition[] {
+  return fixFirst(normalizeOrder(list.map((x) => (x.id === id ? { ...x, mode } : x))));
+}
+
+/** Deplace une ligne juste avant ou juste apres une autre (glisser-deposer ou boutons). */
+export function moveCondition(list: Condition[], id: string, targetId: string, after = false): Condition[] {
+  if (id === targetId) return list;
+  const moving = list.find((x) => x.id === id);
+  if (!moving || !list.some((x) => x.id === targetId)) return list;
+  const rest = list.filter((x) => x.id !== id);
+  const at = rest.findIndex((x) => x.id === targetId) + (after ? 1 : 0);
+  return fixFirst(normalizeOrder([...rest.slice(0, at), moving, ...rest.slice(at)]));
+}
+
+/** Avance ou recule une ligne d un cran. */
+export function shiftCondition(list: Condition[], id: string, delta: -1 | 1): Condition[] {
+  const i = list.findIndex((x) => x.id === id);
+  const j = i + delta;
+  if (i < 0 || j < 0 || j >= list.length) return list;
+  return moveCondition(list, id, list[j].id, delta === 1);
+}
