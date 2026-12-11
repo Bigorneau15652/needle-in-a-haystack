@@ -6,7 +6,7 @@ Advanced search engine for Obsidian: search by name, content, tag, folder, prope
 
 <p align="center"><img src="assets/logo.svg" alt="Logo Needle in a haystack" width="96"></p>
 
-Licence MIT. Statut : version 0.3.0 (bêta), interface complète disponible.
+Licence MIT. Statut : version 0.4.0 (bêta), interface complète disponible.
 
 ## Installation avec BRAT (français)
 
@@ -21,7 +21,7 @@ BRAT est un plugin qui installe et met à jour les plugins depuis GitHub.
 
 La recherche s'ouvre avec l'icône de loupe à chapeau de la barre latérale gauche ou avec la commande « Ouvrir la recherche ». La barre de saisie interroge le titre, le contenu et les propriétés de tous les fichiers. Le sélecteur à sa droite règle le niveau de comparaison du texte : « contient » (par défaut), « est » (mot entier, casse et accents ignorés, plusieurs mots formant une expression) et « est = » (mot entier avec la même casse et les mêmes accents).
 
-Sous la barre, la ligne de critères démarre vide. Le bouton « + Nouveau » propose les types de critères (Titre, Tag, Signet, Dossier, Type de fichier, Créée, Modifiée, Propriété, Liens). Un choix ouvre la liste de ses valeurs, et chaque valeur choisie devient une pastille. Un clic sur la pastille la désactive ou la réactive pour comparer les résultats, un clic sur sa couleur passe de ET à OU puis à EXCLURE, la croix la supprime. Le bouton « Trier » propose Pertinence, Titre, Date de modification, Date de création, Taille et Type de fichier, en ordre croissant ou décroissant. Le bouton « Critères avancés » ouvre le détail des critères : opérateurs (« est = », « est », « contient », « commence par », dates « entre »), phrase de lecture et export en fichier `.base` pour le plugin Bases.
+Sous la barre, la ligne de critères démarre vide. Le bouton « + Nouveau » propose les types de critères (Titre, Tag, Signet, Dossier, Type de fichier, Créée, Modifiée, Propriété, Liens). Un choix ouvre la liste de ses valeurs, et chaque valeur choisie devient une pastille. Un clic sur la pastille la désactive ou la réactive pour comparer les résultats, un clic sur sa couleur passe de ET à OU puis à NON, la croix la supprime. Le bouton à trois points d'une pastille ouvre la fenêtre « Modifier le critère » : combinaison (ET, OU, NON), comparaison (« est = », « est », « contient », « commence par », dates « avant », « après », « entre », nombres), valeur, et boutons pour avancer ou reculer la pastille. Une pastille se déplace aussi à la souris par glisser-déposer. L'ordre compte : des pastilles OU voisines forment un groupe entre parenthèses, que les ET relient entre eux. Les pastilles NON s'appliquent à l'ensemble et se placent à la fin. Une phrase de lecture sous la ligne résume la règle, avec les boutons « Effacer les filtres » et « Exporter en fichier .base » (pour le plugin Bases). Le bouton « Trier » propose Pertinence, Titre, Date de modification, Date de création, Taille et Type de fichier, en ordre croissant ou décroissant.
 
 Le triangle à droite de la barre de saisie liste les favoris puis les dix dernières recherches, avec leurs critères. L'étoile enregistre la recherche en favori sous un nom. Les favoris sont rangés dans un seul fichier, `Recherches.md`, dans le dossier choisi dans les réglages du plugin (« Needle in a haystack » par défaut).
 
@@ -37,7 +37,7 @@ Pour que les fichiers `.sketchnote` soient indexés, leur plugin doit être acti
 2. In BRAT settings, click "Add beta plugin" and enter `Bigorneau15652/needle-in-a-haystack`.
 3. Enable "Needle in a haystack" in Settings, Community plugins.
 
-Features: criteria chips (turn on or off, AND/OR/EXCLUDE), "+ New" menu, sort, advanced criteria panel, text comparison levels, latest searches and favorites in one Markdown file, `.base` export, link graph (1 to 3 levels), detachable window and compact sidebar panel. The interface follows the Obsidian language (French or English).
+Features: criteria chips (turn on or off, AND/OR/EXCLUDE), "+ New" menu, sort, criterion editor (AND/OR/NOT, comparison, value), drag and drop ordering, text comparison levels, latest searches and favorites in one Markdown file, `.base` export, link graph (1 to 3 levels), detachable window and compact sidebar panel. The interface follows the Obsidian language (French or English).
 
 ## Installation manuelle
 

@@ -1,13 +1,13 @@
-import { cycleMode, removeCondition } from "../core/conditions";
+import { cycleMode, moveCondition, removeCondition, setMode, shiftCondition } from "../core/conditions";
 import { toBaseFile } from "../core/base";
 import { makeSnippet } from "../core/snippet";
 import { searchKey, type SavedSearch } from "../core/favorites";
-import type { Condition, Hit, Neighborhood, Op, SortDir, SortKey, TextLevel } from "../core/types";
-import { describeShort, fieldLabel, opText, opTip, readSentence } from "./describe";
+import type { Condition, Hit, Mode, Neighborhood, SortDir, SortKey, TextLevel } from "../core/types";
+import { describeShort, fieldLabel, readSentence } from "./describe";
 import { clear, h, icon } from "./dom";
 import { renderGraph } from "./graph";
 import type { UiHost, UiState } from "./host";
-import { buildMenu, MENU_WIDTH, opsFor, PopoverHost, valueKind, type FilterKind } from "./menus";
+import { buildMenu, MENU_WIDTH, opSelect, opsFor, PopoverHost, valueKind, type FilterKind } from "./menus";
 import { s } from "./strings";
 
 const BADGES: Record<string, string> = { pdf: `PDF`, docx: `DOCX`, xlsx: `XLSX`, pptx: `PPTX`, md: `MD`, sketchnote: `SKETCH`, canvas: `CANVAS`, png: `IMG`, jpg: `IMG`, jpeg: `IMG` };
@@ -52,7 +52,7 @@ export class SearchUI {
   private popovers: PopoverHost;
   private hits: Hit[] = [];
   private selected = -1;
-  private plusOpen = false;
+  private dragId: string | null = null;
   private graphOpen = false;
   private graphDepth = 1;
   private timer: number | null = null;
@@ -159,28 +159,25 @@ export class SearchUI {
     this.menuCtx().setConditions(list);
   }
 
-  private pillClass(c: Condition, idx: number): { cls: string; text: string } {
-    const hasPrev = this.state.conditions.slice(0, idx).some((x) => x.mode !== `NOT`);
-    if (c.mode === `NOT`) return { cls: `is-not`, text: s(`not`) };
-    if (!hasPrev) return { cls: `is-first`, text: s(`si`) };
-    return c.mode === `OR` ? { cls: `is-or`, text: s(`or`) } : { cls: `is-and`, text: s(`and`) };
-  }
-
   /** Ligne de criteres : pastilles, Trier, Nouveau, Criteres avances. */
   private renderCrit(): void {
     clear(this.critEl);
     const chips = h(`div`, this.critEl, { cls: `needle-chips` });
     for (const c of this.state.conditions) {
       const label = describeShort(c, this.nameOf);
-      const chip = h(`span`, chips, { cls: `needle-chip mode-` + c.mode.toLowerCase() + (c.off ? ` is-off` : ``) });
+      const chip = h(`span`, chips, { cls: `needle-chip mode-` + c.mode.toLowerCase() + (c.off ? ` is-off` : ``), attrs: { draggable: `true` } });
       const mode = h(`button`, chip, { cls: `needle-chip-mode`, title: s(`clickModeHint`), attrs: { type: `button`, "aria-label": (c.mode === `NOT` ? s(`not`) : c.mode === `OR` ? s(`or`) : s(`and`)) + ` : ` + s(`clickModeHint`) } });
       mode.textContent = c.mode === `NOT` ? s(`not`) : c.mode === `OR` ? s(`or`) : s(`and`);
       mode.addEventListener(`click`, () => this.setConditions(cycleMode(this.state.conditions, c.id)));
       const body = h(`button`, chip, { cls: `needle-chip-body`, text: label, title: c.off ? s(`chipOn`) : s(`chipOff`), attrs: { type: `button`, "aria-pressed": String(!c.off) } });
       body.addEventListener(`click`, () => this.setConditions(this.state.conditions.map((x) => (x.id === c.id ? { ...x, off: !x.off } : x))));
+      const more = h(`button`, chip, { cls: `needle-chip-more`, title: s(`moreTitle`), attrs: { type: `button`, "aria-label": s(`moreTitle`) + ` ` + label, "aria-haspopup": `dialog`, "aria-expanded": `false` } });
+      icon(more, `more`, 14);
+      more.addEventListener(`click`, () => this.popovers.show(more, (box) => this.buildEdit(box, c.id), 300));
       const x = h(`button`, chip, { cls: `needle-chip-x`, title: s(`remove`), attrs: { type: `button`, "aria-label": s(`remove`) + ` ` + label } });
       icon(x, `close`, 9);
       x.addEventListener(`click`, () => this.setConditions(removeCondition(this.state.conditions, c.id)));
+      this.bindDrag(chip, c.id);
     }
     const right = h(`div`, this.critEl, { cls: `needle-crit-actions` });
     const tri = h(`button`, right, { cls: `needle-fbtn`, attrs: { type: `button`, "aria-haspopup": `dialog`, "aria-expanded": `false` } });
@@ -191,14 +188,6 @@ export class SearchUI {
     icon(nouv, `plus`, 13);
     h(`span`, nouv, { text: s(`newCrit`) });
     nouv.addEventListener(`click`, () => this.popovers.show(nouv, (box) => this.buildNew(box), 220, `right`));
-    const adv = h(`button`, right, { cls: `needle-fbtn` + (this.plusOpen ? ` is-active` : ``), attrs: { type: `button`, "aria-pressed": String(this.plusOpen) } });
-    h(`span`, adv, { text: s(`advCrit`) });
-    icon(adv, `chevron`, 12).classList.toggle(`is-open`, this.plusOpen);
-    adv.addEventListener(`click`, () => {
-      this.plusOpen = !this.plusOpen;
-      this.popovers.close();
-      this.renderActive();
-    });
   }
 
   /** Menu « Nouveau » : liste des types de criteres, avec un sous-menu qui s ouvre a gauche. */
@@ -259,86 +248,134 @@ export class SearchUI {
     this.renderCrit();
     clear(this.activeEl);
     const list = this.state.conditions;
-    this.activeEl.classList.toggle(`is-empty`, list.length === 0 && !this.plusOpen);
-    if (list.length === 0 && !this.plusOpen) return;
-    if (!this.plusOpen) {
-      const read = h(`div`, this.activeEl, { cls: `needle-read needle-read-line` });
-      h(`span`, read, { cls: `needle-read-label`, text: s(`reading`) + ` : ` });
-      for (const seg of readSentence(list, this.nameOf)) h(`span`, read, { cls: `seg-` + seg.kind, text: seg.text });
-      h(`div`, this.activeEl, { cls: `needle-read-hint`, text: s(`chipHint`) });
-      return;
-    }
-    const panel = h(`div`, this.activeEl, { cls: `needle-lines` });
-    if (list.length === 0) h(`div`, panel, { cls: `needle-pop-empty`, text: s(`advancedEmpty`) });
-    list.forEach((c, i) => {
-      const row = h(`div`, panel, { cls: `needle-line` + (c.off ? ` is-off` : ``) });
-      const p = this.pillClass(c, i);
-      const pill = h(`button`, row, { cls: `needle-pill ` + p.cls, attrs: { type: `button`, title: s(`clickModeHint`), "aria-label": p.text + ` – ` + s(`clickModeHint`) } });
-      h(`span`, pill, { text: p.text });
-      if (i > 0 || c.mode === `NOT`) icon(pill, `chevron`, 11);
-      pill.addEventListener(`click`, () => this.setConditions(cycleMode(this.state.conditions, c.id)));
-      h(`span`, row, { cls: `needle-line-field`, text: fieldLabel(c) });
-      this.opSelect(row, c);
-      this.valueInput(row, c);
-      const x = h(`button`, row, { cls: `needle-line-x`, attrs: { type: `button`, "aria-label": s(`remove`) }, title: s(`remove`) });
-      icon(x, `close`, 14);
-      x.addEventListener(`click`, () => this.setConditions(removeCondition(this.state.conditions, c.id)));
-    });
-    if (list.length > 0) {
-      const read = h(`div`, panel, { cls: `needle-read` });
-      h(`span`, read, { cls: `needle-read-label`, text: s(`reading`) + ` : ` });
-      for (const seg of readSentence(list, this.nameOf)) h(`span`, read, { cls: `seg-` + seg.kind, text: seg.text });
-      h(`div`, panel, { cls: `needle-read-hint`, text: s(`clickModeHint`) });
-    }
-    const actions = h(`div`, this.activeEl, { cls: `needle-actions` });
-    h(`span`, actions, { cls: `needle-muted`, text: s(`moreHint`) });
-    h(`span`, actions, { cls: `needle-grow` });
-    const clr = h(`button`, actions, { cls: `needle-linkbtn`, text: s(`clearAll`), attrs: { type: `button` } });
+    this.activeEl.classList.toggle(`is-empty`, list.length === 0);
+    if (list.length === 0) return;
+    const row = h(`div`, this.activeEl, { cls: `needle-read-row` });
+    const read = h(`div`, row, { cls: `needle-read needle-read-line` });
+    h(`span`, read, { cls: `needle-read-label`, text: s(`reading`) + ` : ` });
+    for (const seg of readSentence(list, this.nameOf)) h(`span`, read, { cls: `seg-` + seg.kind, text: seg.text });
+    const clr = h(`button`, row, { cls: `needle-linkbtn`, text: s(`clearAll`), attrs: { type: `button` } });
     clr.addEventListener(`click`, () => this.setConditions([]));
-    const exp = h(`button`, actions, { cls: `needle-linkbtn is-accent`, text: s(`exportBase`), attrs: { type: `button` } });
+    const exp = h(`button`, row, { cls: `needle-linkbtn is-accent`, text: s(`exportBase`), attrs: { type: `button` } });
     exp.addEventListener(`click`, () => void this.host.exportBase(toBaseFile(this.state.conditions, { name: `Needle in a haystack`, query: this.state.query }), `Needle in a haystack`));
+    h(`div`, this.activeEl, { cls: `needle-read-hint`, text: s(`chipHint`) });
   }
 
-  private opSelect(row: HTMLElement, c: Condition): void {
-    const ops = opsFor(c.field);
-    if (ops.length < 2) {
-      h(`span`, row, { cls: `needle-line-op`, text: c.field === `bookmark` ? `` : s(c.op) });
-      return;
-    }
-    const sel = h(`select`, row, { cls: `needle-line-select`, attrs: { "aria-label": fieldLabel(c) } });
-    for (const o of ops) {
-      const opt = h(`option`, sel, { text: c.field === `bookmark` ? (o === `isTrue` ? s(`inBookmarks`) : s(`notInBookmarks`)) : opText(c.field, o), attrs: { value: o, title: opTip(c.field, o) } });
-      if (o === c.op) opt.selected = true;
-    }
-    sel.title = opTip(c.field, c.op);
-    sel.addEventListener(`change`, () => {
-      this.setConditions(this.state.conditions.map((x) => (x.id === c.id ? { ...x, op: sel.value as Op } : x)));
+  /** Glisser-deposer d une pastille : elle se place avant ou apres celle qu elle survole. */
+  private bindDrag(chip: HTMLElement, id: string): void {
+    const side = (e: DragEvent): boolean => {
+      const r = chip.getBoundingClientRect();
+      return e.clientX > r.left + r.width / 2;
+    };
+    const unmark = () => chip.classList.remove(`drop-before`, `drop-after`);
+    chip.addEventListener(`dragstart`, (e) => {
+      this.dragId = id;
+      e.dataTransfer?.setData(`text/plain`, id);
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = `move`;
+      chip.classList.add(`is-dragging`);
+    });
+    chip.addEventListener(`dragend`, () => {
+      this.dragId = null;
+      chip.classList.remove(`is-dragging`);
+    });
+    chip.addEventListener(`dragover`, (e) => {
+      if (this.dragId === null || this.dragId === id) return;
+      e.preventDefault();
+      const after = side(e);
+      chip.classList.toggle(`drop-before`, !after);
+      chip.classList.toggle(`drop-after`, after);
+    });
+    chip.addEventListener(`dragleave`, unmark);
+    chip.addEventListener(`drop`, (e) => {
+      e.preventDefault();
+      const from = this.dragId;
+      const after = side(e);
+      unmark();
+      this.dragId = null;
+      if (from !== null && from !== id) this.setConditions(moveCondition(this.state.conditions, from, id, after));
     });
   }
 
-  private valueInput(row: HTMLElement, c: Condition): void {
-    const kind = valueKind(c.field, c.op);
-    if (kind === `none`) {
-      h(`span`, row, { cls: `needle-grow` });
-      return;
-    }
-    if (kind === `path`) {
-      h(`span`, row, { cls: `needle-line-value`, text: this.nameOf(c.value ?? ``) });
-      return;
-    }
-    const inp = h(`input`, row, { cls: `needle-line-input`, attrs: { type: kind === `date` ? `date` : kind === `number` || kind === `days` ? `number` : `text`, "aria-label": fieldLabel(c) } });
-    inp.value = c.field === `tag` ? (c.value ?? ``).replace(/^#/, ``) : (c.value ?? ``);
-    const apply = () => this.setConditions(this.state.conditions.map((x) => (x.id === c.id ? { ...x, value: inp.value } : x)));
-    inp.addEventListener(`change`, apply);
-    inp.addEventListener(`keydown`, (e) => {
-      if ((e as KeyboardEvent).key === `Enter`) apply();
-    });
-    if (c.op === `between`) {
-      h(`span`, row, { cls: `needle-muted`, text: s(`and2`) });
-      const i2 = h(`input`, row, { cls: `needle-line-input`, attrs: { type: `date`, "aria-label": fieldLabel(c) } });
-      i2.value = c.value2 ?? ``;
-      i2.addEventListener(`change`, () => this.setConditions(this.state.conditions.map((x) => (x.id === c.id ? { ...x, value2: i2.value } : x))));
-    }
+  /** Fenetre « Modifier le critere » : combinaison, comparaison, valeur, deplacement. */
+  private buildEdit(box: HTMLElement, id: string): void {
+    const render = () => {
+      clear(box);
+      const list = this.state.conditions;
+      const idx = list.findIndex((x) => x.id === id);
+      const c = list[idx];
+      if (!c) {
+        this.popovers.close();
+        return;
+      }
+      const update = (patch: Partial<Condition>) => {
+        this.setConditions(this.state.conditions.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+        render();
+      };
+      h(`div`, box, { cls: `needle-pop-title`, text: s(`editCrit`) + ` : ` + fieldLabel(c) });
+
+      h(`div`, box, { cls: `needle-pop-sep`, text: s(`combination`) });
+      const seg = h(`div`, box, { cls: `needle-seg needle-modeseg`, attrs: { role: `group`, "aria-label": s(`combination`) } });
+      const firstPositive = list.findIndex((x) => x.mode !== `NOT`) === idx;
+      for (const m of [`AND`, `OR`, `NOT`] as Mode[]) {
+        const blocked = m === `OR` && firstPositive;
+        const b = h(`button`, seg, { cls: `mode-` + m.toLowerCase() + (c.mode === m ? ` is-on` : ``), text: m === `AND` ? s(`and`) : m === `OR` ? s(`or`) : s(`not`), title: blocked ? s(`modeTip_firstOr`) : s(`modeTip_` + m), attrs: { type: `button`, "aria-pressed": String(c.mode === m) } });
+        if (blocked) b.setAttribute(`disabled`, `true`);
+        b.addEventListener(`click`, () => {
+          this.setConditions(setMode(this.state.conditions, id, m));
+          render();
+        });
+      }
+      h(`div`, box, { cls: `needle-pop-hint`, text: c.mode === `OR` && firstPositive ? s(`modeTip_firstOr`) : s(`modeTip_` + c.mode) });
+
+      const ops = opsFor(c.field);
+      if (ops.length > 1) {
+        h(`div`, box, { cls: `needle-pop-sep`, text: s(`comparison`) });
+        opSelect(box, c.field, ops, s(`comparison`), c.op, (op) => {
+          if (op === c.op) return;
+          const reset = valueKind(c.field, op) !== valueKind(c.field, c.op);
+          update({ op, ...(reset ? { value: ``, value2: `` } : {}) });
+        });
+      }
+
+      const kind = valueKind(c.field, c.op);
+      if (kind !== `none`) {
+        h(`div`, box, { cls: `needle-pop-sep`, text: s(`valueLbl`) });
+        if (kind === `path`) {
+          h(`div`, box, { cls: `needle-line-value`, text: this.nameOf(c.value ?? ``) });
+        } else {
+          const type = kind === `date` ? `date` : kind === `number` || kind === `days` ? `number` : `text`;
+          const inp = h(`input`, box, { cls: `needle-pop-input`, attrs: { type, "aria-label": s(`valueLbl`) } });
+          inp.value = c.field === `tag` ? (c.value ?? ``).replace(/^#/, ``) : (c.value ?? ``);
+          const apply = () => update({ value: inp.value.trim() });
+          inp.addEventListener(`change`, apply);
+          inp.addEventListener(`keydown`, (e) => {
+            if ((e as KeyboardEvent).key === `Enter`) apply();
+          });
+          if (c.op === `between`) {
+            h(`div`, box, { cls: `needle-pop-hint`, text: s(`and2`) });
+            const i2 = h(`input`, box, { cls: `needle-pop-input`, attrs: { type: `date`, "aria-label": s(`valueLbl`) } });
+            i2.value = c.value2 ?? ``;
+            i2.addEventListener(`change`, () => update({ value2: i2.value }));
+          }
+        }
+      }
+
+      h(`div`, box, { cls: `needle-pop-sep` });
+      const moves = h(`div`, box, { cls: `needle-modeseg-row` });
+      const earlier = h(`button`, moves, { cls: `needle-btn`, text: `← ` + s(`moveEarlier`), attrs: { type: `button` } });
+      const later = h(`button`, moves, { cls: `needle-btn`, text: s(`moveLater`) + ` →`, attrs: { type: `button` } });
+      if (idx === 0) earlier.setAttribute(`disabled`, `true`);
+      if (idx === list.length - 1) later.setAttribute(`disabled`, `true`);
+      earlier.addEventListener(`click`, () => {
+        this.setConditions(shiftCondition(this.state.conditions, id, -1));
+        render();
+      });
+      later.addEventListener(`click`, () => {
+        this.setConditions(shiftCondition(this.state.conditions, id, 1));
+        render();
+      });
+    };
+    render();
   }
 
   private async refreshFavs(): Promise<void> {
