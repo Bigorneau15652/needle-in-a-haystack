@@ -137,3 +137,26 @@ describe(`surveillance du processus`, () => {
     expect((await hub.search({ query: `chauffage`, conditions: [] })).total).toBe(1);
   });
 });
+
+describe(`attente de la fin de l indexation`, () => {
+  it(`flush repond quand toutes les modifications sont appliquees`, async () => {
+    const hub = new SearchHub(new WorkerBackend(loopbackWorker()));
+    for (let i = 0; i < 300; i++) hub.upsert(doc(`n${i}.md`, { content: `mot commun ${i}` }));
+    await hub.flush();
+    const res = await hub.search({ query: `commun`, conditions: [], limit: 1 });
+    expect(res.total).toBe(300);
+    hub.dispose();
+  });
+
+  it(`flush repond tout de suite quand il n y a rien a appliquer`, async () => {
+    const hub = new SearchHub(new WorkerBackend(loopbackWorker()));
+    await hub.flush();
+    hub.dispose();
+  });
+
+  it(`le moteur sur place n attend rien`, async () => {
+    const hub = new SearchHub(new LocalBackend());
+    hub.upsert(docs()[0]);
+    await hub.flush();
+  });
+});

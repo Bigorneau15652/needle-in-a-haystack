@@ -656,36 +656,62 @@ export class SearchUI {
     }
   }
 
+  private listToken = 0;
+  private rendered = 0;
+  private static readonly FIRST_ROWS = 25;
+  private static readonly CHUNK_ROWS = 25;
+
+  /** Affiche les premieres lignes tout de suite, puis le reste par petits lots pour ne pas bloquer l interface. */
   private renderList(): void {
     clear(this.listEl);
+    this.rendered = 0;
+    const token = ++this.listToken;
     if (this.hits.length === 0) {
       h(`div`, this.listEl, { cls: `needle-empty`, text: s(`noResult`) });
       return;
     }
-    this.hits.forEach((hit, i) => {
-      const row = h(`div`, this.listEl, { cls: `needle-row` + (i === this.selected ? ` is-selected` : ``), attrs: { role: `option`, "aria-selected": String(i === this.selected), "data-i": String(i) } });
-      h(`span`, row, { cls: `needle-badge kind-` + (BADGE_KIND[hit.doc.ext] ?? `other`), text: BADGES[hit.doc.ext] ?? hit.doc.ext.toUpperCase().slice(0, 5) });
-      const body = h(`div`, row, { cls: `needle-body` });
-      const head = h(`div`, body, { cls: `needle-title-row` });
-      h(`span`, head, { cls: `needle-title`, text: hit.doc.name });
-      if (hit.doc.bookmarked) {
-        const st = h(`span`, head, { cls: `needle-star`, title: s(`bookmark`) });
-        icon(st, `star`, 13);
-      }
-      const meta = h(`div`, body, { cls: `needle-meta` });
-      h(`span`, meta, { text: hit.doc.folder || `/` });
-      if (hit.doc.tags.length) h(`span`, meta, { cls: `needle-tags`, text: hit.doc.tags.slice(0, 4).map((t) => `#` + t).join(` `) });
-      h(`span`, meta, { text: fmtDate(hit.doc.mtime) });
-      if (hit.snippet.text) appendHighlighted(h(`div`, body, { cls: `needle-snippet` }), hit.snippet.text, hit.snippet.ranges);
-      row.addEventListener(`click`, (e) => {
-        this.choose(i);
-        if ((e as MouseEvent).detail >= 2) this.openSelected((e as MouseEvent).ctrlKey || (e as MouseEvent).metaKey);
-      });
+    this.renderUpTo(SearchUI.FIRST_ROWS);
+    const win = this.root.ownerDocument.defaultView;
+    const later = (fn: () => void) => (win?.requestAnimationFrame ? win.requestAnimationFrame(() => fn()) : void setTimeout(fn, 16));
+    const next = () => {
+      if (token !== this.listToken || this.rendered >= this.hits.length) return;
+      this.renderUpTo(this.rendered + SearchUI.CHUNK_ROWS);
+      later(next);
+    };
+    if (this.rendered < this.hits.length) later(next);
+  }
+
+  /** Construit les lignes manquantes jusqu a la ligne n (exclue). */
+  private renderUpTo(n: number): void {
+    const end = Math.min(n, this.hits.length);
+    for (let i = this.rendered; i < end; i++) this.renderRow(this.hits[i], i);
+    this.rendered = Math.max(this.rendered, end);
+  }
+
+  private renderRow(hit: Hit, i: number): void {
+    const row = h(`div`, this.listEl, { cls: `needle-row` + (i === this.selected ? ` is-selected` : ``), attrs: { role: `option`, "aria-selected": String(i === this.selected), "data-i": String(i) } });
+    h(`span`, row, { cls: `needle-badge kind-` + (BADGE_KIND[hit.doc.ext] ?? `other`), text: BADGES[hit.doc.ext] ?? hit.doc.ext.toUpperCase().slice(0, 5) });
+    const body = h(`div`, row, { cls: `needle-body` });
+    const head = h(`div`, body, { cls: `needle-title-row` });
+    h(`span`, head, { cls: `needle-title`, text: hit.doc.name });
+    if (hit.doc.bookmarked) {
+      const st = h(`span`, head, { cls: `needle-star`, title: s(`bookmark`) });
+      icon(st, `star`, 13);
+    }
+    const meta = h(`div`, body, { cls: `needle-meta` });
+    h(`span`, meta, { text: hit.doc.folder || `/` });
+    if (hit.doc.tags.length) h(`span`, meta, { cls: `needle-tags`, text: hit.doc.tags.slice(0, 4).map((t) => `#` + t).join(` `) });
+    h(`span`, meta, { text: fmtDate(hit.doc.mtime) });
+    if (hit.snippet.text) appendHighlighted(h(`div`, body, { cls: `needle-snippet` }), hit.snippet.text, hit.snippet.ranges);
+    row.addEventListener(`click`, (e) => {
+      this.choose(i);
+      if ((e as MouseEvent).detail >= 2) this.openSelected((e as MouseEvent).ctrlKey || (e as MouseEvent).metaKey);
     });
   }
 
   private choose(i: number, scroll = false): void {
     if (i < 0 || i >= this.hits.length || i === this.selected) return;
+    this.renderUpTo(i + 1);
     const rows = this.listEl.children;
     rows[this.selected]?.classList.remove(`is-selected`);
     rows[this.selected]?.setAttribute(`aria-selected`, `false`);

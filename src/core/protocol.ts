@@ -13,7 +13,9 @@ export type ToWorker =
   | { kind: `search`; id: number; req: SearchRequest }
   | { kind: `matching`; id: number; req: SearchRequest }
   | { kind: `content`; id: number; path: string }
-  | { kind: `ping`; id: number };
+  | { kind: `ping`; id: number }
+  /** Repond quand toutes les modifications deja recues sont appliquees. */
+  | { kind: `flush`; id: number };
 
 /** Reponse a un message qui porte un numero. */
 export type FromWorker =

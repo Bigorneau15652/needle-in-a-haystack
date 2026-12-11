@@ -114,6 +114,14 @@ export class SearchHub {
       return this.meta.matchingPaths(req);
     }
   }
+  /** Attend que le moteur ait fini d appliquer toutes les modifications envoyees (sans erreur si le moteur est arrete). */
+  async flush(): Promise<void> {
+    try {
+      await this.backend.flush();
+    } catch {
+      // moteur arrete : le repli reconstruira l index
+    }
+  }
   async contentOf(path: string): Promise<string> {
     try {
       return await this.backend.contentOf(path);

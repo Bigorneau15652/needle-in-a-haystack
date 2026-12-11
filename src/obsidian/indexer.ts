@@ -35,6 +35,8 @@ export class VaultIndexer {
     private readonly cache: TextCache,
     private readonly settings: () => NeedleSettings,
     private readonly onProgress: (p: Progress) => void,
+    /** Fichiers propres au plugin (liste des favoris) : jamais indexes. */
+    private readonly reserved: (path: string) => boolean = () => false,
   ) {}
 
   /** Vrai pendant une indexation complete. */
@@ -60,7 +62,7 @@ export class VaultIndexer {
   }
 
   private shouldIndex(file: TFile): boolean {
-    if (this.isExcluded(file.path)) return false;
+    if (this.isExcluded(file.path) || this.reserved(file.path)) return false;
     return isIndexable(file.extension.toLowerCase()) || this.settings().indexOtherFilesByName;
   }
 
