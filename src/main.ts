@@ -154,7 +154,13 @@ export default class NeedlePlugin extends Plugin {
   }
 
   private async detach(state: UiState): Promise<void> {
-    const leaf = this.app.workspace.openPopoutLeaf();
+    // La fenetre s ouvre au centre de la fenetre Obsidian active, donc sur le meme ecran que celle-ci.
+    const w = (typeof activeWindow !== `undefined` ? activeWindow : window) as Window;
+    const width = Math.min(1100, Math.max(640, w.outerWidth - 120));
+    const height = Math.min(760, Math.max(480, w.outerHeight - 120));
+    const x = Math.round(w.screenX + (w.outerWidth - width) / 2);
+    const y = Math.round(w.screenY + (w.outerHeight - height) / 2);
+    const leaf = this.app.workspace.openPopoutLeaf({ x, y, size: { width, height } });
     await leaf.setViewState({ type: SEARCH_TYPE, active: true, state: { query: state.query, conditions: state.conditions, sort: state.sort, sortDir: state.sortDir, level: state.level } });
   }
 
