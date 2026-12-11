@@ -262,3 +262,21 @@
 
 /* Fenetre de modification : les blocs ne se compriment jamais (cause du texte ET OU NON coupe quand le contenu depasse la hauteur maximale). */
 .needle-pop > * { flex-shrink: 0; }
+
+/* Listes de recherches : lignes sans cadre, une ligne par recherche (deux au maximum), dix lignes visibles sans defilement. */
+.needle-pop.needle-pop-hist { max-height: min(86vh, 640px); }
+.needle-pop-hist .needle-hist-row { display: flex; align-items: flex-start; gap: 6px; padding: 5px 6px; border-radius: var(--radius-s); }
+.needle-pop-hist .needle-hist-row:hover { background: var(--background-modifier-hover); }
+.needle-pop-hist button.needle-bare { -webkit-appearance: none; appearance: none; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0; height: auto; min-height: 0; text-align: left; cursor: pointer; color: inherit; }
+.needle-pop-hist button.needle-hist-label { flex: 1; min-width: 0; display: block; }
+.needle-hist-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; white-space: normal; overflow-wrap: break-word; }
+.needle-hist-text strong { font-weight: 700; color: var(--text-normal); }
+.needle-hist-text .needle-hist-crit { font-size: var(--font-ui-smaller); color: var(--text-muted); white-space: normal; overflow: visible; text-overflow: clip; }
+.needle-pop-hist button.needle-hist-star { flex: none; display: flex; padding: 3px; color: var(--text-faint); }
+.needle-pop-hist button.needle-hist-star:hover { color: var(--text-normal); }
+.needle-pop-hist button.needle-hist-star.is-fav { color: #facc15; }
+.needle-fav-form { display: flex; gap: 6px; align-items: center; }
+.needle-fav-form .needle-pop-input { flex: 1; }
+.needle-fav-msg { color: var(--needle-not); min-height: 0; }
+.needle-hist-ask { flex: 1; min-width: 0; align-self: center; font-size: var(--font-ui-small); overflow-wrap: anywhere; }
+.needle-pop-input.is-invalid { border-color: var(--needle-not-bd); }

@@ -28,7 +28,7 @@ export function clear(e: Element): void {
   while (e.firstChild) e.removeChild(e.firstChild);
 }
 
-export function icon(parent: Element, name: `search` | `chevron` | `close` | `more` | `star` | `starOutline` | `sort` | `check` | `plus` | `popout` | `graph` | `bookmark`, size = 14): SVGElement {
+export function icon(parent: Element, name: `search` | `chevron` | `close` | `more` | `star` | `starOutline` | `sort` | `check` | `plus` | `popout` | `graph` | `bookmark` | `edit` | `trash`, size = 14): SVGElement {
   const doc = parent.ownerDocument;
   const svg = doc.createElementNS(`http://www.w3.org/2000/svg`, `svg`);
   svg.setAttribute(`width`, String(size));
@@ -53,6 +53,8 @@ export function icon(parent: Element, name: `search` | `chevron` | `close` | `mo
     popout: `M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5`,
     graph: `M6 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M18 8m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7.5 7.5l3 8M16.5 9.5l-3 6.5`,
     bookmark: `M6 4h12v17l-6-4-6 4z`,
+    edit: `M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4`,
+    trash: `M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3`,
   };
   const p = doc.createElementNS(`http://www.w3.org/2000/svg`, `path`);
   p.setAttribute(`d`, paths[name]);
