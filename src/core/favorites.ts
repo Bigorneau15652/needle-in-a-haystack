@@ -50,6 +50,36 @@ function isCondition(x: unknown): x is Condition {
   return typeof c.id === `string` && typeof c.field === `string` && typeof c.op === `string` && (c.mode === `AND` || c.mode === `OR` || c.mode === `NOT`);
 }
 
+/** Ne garde d une condition que des valeurs du bon type : un fichier modifie a la main ne peut pas faire echouer une recherche. */
+export function cleanCondition(c: Condition): Condition {
+  const str = (v: unknown): string | undefined => (typeof v === `string` ? v : typeof v === `number` || typeof v === `boolean` ? String(v) : undefined);
+  const out: Condition = { id: c.id, field: c.field, op: c.op, mode: c.mode };
+  const key = str(c.key);
+  const value = str(c.value);
+  const value2 = str(c.value2);
+  if (key !== undefined) out.key = key;
+  if (value !== undefined) out.value = value;
+  if (value2 !== undefined) out.value2 = value2;
+  if (c.off === true) out.off = true;
+  return out;
+}
+
+/** Rend sures les recherches relues depuis les reglages du plugin (fichier data.json modifiable a la main). */
+export function cleanSaved(list: unknown): SavedSearch[] {
+  if (!Array.isArray(list)) return [];
+  const out: SavedSearch[] = [];
+  for (const x of list.slice(0, HISTORY_MAX)) {
+    if (typeof x !== `object` || x === null) continue;
+    const j = x as Record<string, unknown>;
+    const level = j.level === `is` || j.level === `isExact` ? j.level : `contains`;
+    const sortKeys = [`relevance`, `modified`, `created`, `name`, `size`, `ext`];
+    const sort = typeof j.sort === `string` && sortKeys.includes(j.sort) ? (j.sort as SortKey) : `relevance`;
+    const conditions = Array.isArray(j.conditions) ? (j.conditions as unknown[]).filter(isCondition).map(cleanCondition) : [];
+    out.push({ name: typeof j.name === `string` ? j.name : ``, query: typeof j.query === `string` ? j.query : ``, conditions, level, sort, ...(j.sortDir === `asc` || j.sortDir === `desc` ? { sortDir: j.sortDir } : {}) });
+  }
+  return out;
+}
+
 /** Relit le fichier des favoris ; ignore sans erreur tout bloc illisible. */
 export function parseFavorites(markdown: string): SavedSearch[] {
   const out: SavedSearch[] = [];
@@ -61,7 +91,7 @@ export function parseFavorites(markdown: string): SavedSearch[] {
     if (!name || !m) continue;
     try {
       const j = JSON.parse(m[1]) as Record<string, unknown>;
-      const conditions = Array.isArray(j.conditions) ? (j.conditions as unknown[]).filter(isCondition) : [];
+      const conditions = Array.isArray(j.conditions) ? (j.conditions as unknown[]).filter(isCondition).map(cleanCondition) : [];
       const level = j.level === `is` || j.level === `isExact` ? j.level : `contains`;
       const sortKeys = [`relevance`, `modified`, `created`, `name`, `size`, `ext`];
       const sort = typeof j.sort === `string` && sortKeys.includes(j.sort) ? (j.sort as SortKey) : `relevance`;

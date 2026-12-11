@@ -1,4 +1,17 @@
 const ASCII_ONLY = /^[\x00-\x7f]*$/;
+const NEEDS_FOLD = /[A-Z]|[^\x00-\x7f]/g;
+const accentCache = new Map<string, string>();
+
+function foldChar(ch: string): string {
+  if (ch.charCodeAt(0) < 128) return ch.toLowerCase();
+  let r = accentCache.get(ch);
+  if (r === undefined) {
+    const base = ch.normalize(`NFD`).charAt(0).toLowerCase();
+    r = base.length === 1 ? base : ch;
+    if (accentCache.size < 5000) accentCache.set(ch, r);
+  }
+  return r;
+}
 
 /**
  * Met en minuscules et retire les accents, sans jamais changer la longueur
@@ -7,17 +20,7 @@ const ASCII_ONLY = /^[\x00-\x7f]*$/;
  */
 export function fold(input: string): string {
   if (ASCII_ONLY.test(input)) return input.toLowerCase();
-  let out = ``;
-  for (let i = 0; i < input.length; i++) {
-    const ch = input.charAt(i);
-    if (ch.charCodeAt(0) < 128) {
-      out += ch.toLowerCase();
-      continue;
-    }
-    const base = ch.normalize(`NFD`).charAt(0).toLowerCase();
-    out += base.length === 1 ? base : ch;
-  }
-  return out;
+  return input.replace(NEEDS_FOLD, foldChar);
 }
 
 export function stripHash(tag: string): string {

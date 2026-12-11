@@ -126,7 +126,8 @@ export class VaultIndexer {
     const ext = file.extension.toLowerCase();
     if (!this.wantsContent(ext)) return { text: ``, headings: [] };
     const maxBytes = this.settings().maxFileSizeMB * 1024 * 1024;
-    if (isDocumentExt(ext) && file.stat.size > maxBytes) return { text: ``, headings: [] };
+    // un fichier trop gros n est indexe que par son nom, quel que soit son type : il ne doit jamais etre charge en memoire
+    if (file.stat.size > maxBytes) return { text: ``, headings: [] };
     const hit = this.cacheMap.get(file.path);
     if (hit && hit.mtime === file.stat.mtime && hit.size === file.stat.size) return { text: hit.text, headings: hit.headings };
     const result = await extractContent(

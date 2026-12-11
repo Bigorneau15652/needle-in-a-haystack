@@ -17,6 +17,10 @@ import type {
 } from "./types";
 
 export const MAX_CONTENT_CHARS = 400_000;
+export const MAX_GRAPH_NODES = 300;
+
+/** Plafond (en caracteres) des textes normalises gardes en memoire pour accelerer les recherches exactes. */
+export const FLAT_CACHE_MAX_CHARS = 60_000_000;
 
 interface ParsedQuery {
   terms: string;
@@ -27,7 +31,7 @@ export function parseQuery(query: string): ParsedQuery {
   const phrases: string[] = [];
   const terms = query
     .replace(/"([^"]+)"/g, (_m, p: string) => {
-      phrases.push(fold(p.trim()));
+      phrases.push(fold(squash(p.trim())));
       return ` `;
     })
     .replace(/\s+/g, ` `)
@@ -35,22 +39,51 @@ export function parseQuery(query: string): ParsedQuery {
   return { terms, phrases: phrases.filter((p) => p.length > 0) };
 }
 
+const WORD_CHAR = /[\p{L}\p{N}_]/u;
+
 function isWordChar(ch: string | undefined): boolean {
-  return ch !== undefined && /[\p{L}\p{N}_]/u.test(ch);
+  if (ch === undefined) return false;
+  const c = ch.charCodeAt(0);
+  if (c < 128) return (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95;
+  return WORD_CHAR.test(ch);
 }
 
-/** Vrai si needle apparait dans hay comme mot entier (ou suite de mots entiers). Sans expression reguliere. */
-export function hasWholeWord(hay: string, needle: string): boolean {
-  if (needle.length === 0) return true;
+function isSpace(ch: string): boolean {
+  const c = ch.charCodeAt(0);
+  return c === 32 || (c >= 9 && c <= 13) || c === 160 || (c > 255 && /\s/.test(ch));
+}
+
+/**
+ * Vrai si la suite de mots apparait dans hay, separee par n importe quel espace ou retour a la ligne.
+ * Avec whole, le debut et la fin doivent tomber sur des limites de mot. Sans expression reguliere
+ * sur le texte du document : le temps reste lineaire.
+ */
+export function hasSequence(hay: string, words: string[], whole: boolean): boolean {
+  if (words.length === 0) return true;
+  const first = words[0];
   let from = 0;
   for (;;) {
-    const i = hay.indexOf(needle, from);
+    const i = hay.indexOf(first, from);
     if (i < 0) return false;
-    const before = i > 0 ? hay[i - 1] : undefined;
-    const after = hay[i + needle.length];
-    if (!isWordChar(before) && !isWordChar(after)) return true;
     from = i + 1;
+    if (whole && i > 0 && isWordChar(hay[i - 1])) continue;
+    let j = i + first.length;
+    let ok = true;
+    for (let k = 1; k < words.length && ok; k++) {
+      const start = j;
+      while (j < hay.length && isSpace(hay[j])) j++;
+      if (j === start || !hay.startsWith(words[k], j)) ok = false;
+      else j += words[k].length;
+    }
+    if (!ok) continue;
+    if (whole && j < hay.length && isWordChar(hay[j])) continue;
+    return true;
   }
+}
+
+/** Vrai si needle apparait dans hay comme mot entier (ou suite de mots entiers). */
+export function hasWholeWord(hay: string, needle: string): boolean {
+  return hasSequence(hay, needle.split(/\s+/).filter((w) => w.length > 0), true);
 }
 
 function squash(text: string): string {
@@ -81,6 +114,8 @@ export class SearchEngine {
   private docs = new Map<string, DocRecord>();
   private backlinks = new Map<string, Set<string>>();
   private mini: MiniSearch<DocRecord>;
+  private flatCache = new Map<string, string>();
+  private flatChars = 0;
 
   constructor() {
     this.mini = new MiniSearch<DocRecord>({
@@ -121,6 +156,7 @@ export class SearchEngine {
       tags: input.tags.map(stripHash),
     };
     const old = this.docs.get(doc.path);
+    this.dropFlat(doc.path);
     if (old) {
       this.dropLinks(old);
       this.mini.replace(doc);
@@ -136,6 +172,7 @@ export class SearchEngine {
     if (!old) return;
     this.dropLinks(old);
     this.mini.discard(path);
+    this.dropFlat(path);
     this.docs.delete(path);
     this.backlinks.delete(path);
   }
@@ -148,7 +185,38 @@ export class SearchEngine {
   clear(): void {
     this.docs.clear();
     this.backlinks.clear();
+    this.flatCache.clear();
+    this.flatChars = 0;
     this.mini.removeAll();
+  }
+
+  private dropFlat(path: string): void {
+    const c = this.flatCache.get(path);
+    if (c === undefined) return;
+    this.flatChars -= c.length;
+    this.flatCache.delete(path);
+  }
+
+  /** Contenu normalise (minuscules, sans accents). Memorise tant que le plafond de memoire n est pas atteint. */
+  private foldedContent(doc: DocRecord): string {
+    const hit = this.flatCache.get(doc.path);
+    if (hit !== undefined) return hit;
+    const value = fold(doc.content);
+    if (this.flatChars + value.length <= FLAT_CACHE_MAX_CHARS) {
+      this.flatCache.set(doc.path, value);
+      this.flatChars += value.length;
+    }
+    return value;
+  }
+
+  /** Vrai si chaque expression est trouvee dans le titre, les titres de section ou le contenu. */
+  private containsAll(doc: DocRecord, needles: string[], folded: boolean, whole: boolean): boolean {
+    const headings = doc.headings.join(`\n`);
+    const parts = folded ? [fold(doc.name), fold(headings), this.foldedContent(doc)] : [doc.name, headings, doc.content];
+    return needles.every((n) => {
+      const words = n.split(/\s+/).filter((w) => w.length > 0);
+      return parts.some((part) => hasSequence(part, words, whole));
+    });
   }
 
   private addLinks(doc: DocRecord): void {
@@ -182,6 +250,14 @@ export class SearchEngine {
 
     let scored: Array<{ doc: DocRecord; score: number; terms: string[] }> = [];
 
+    // les expressions entre guillemets : l index donne d abord les documents qui contiennent tous leurs mots
+    let phraseCandidates = null as Set<string> | null;
+    for (const p of phrases) {
+      if (!/[\p{L}\p{N}]/u.test(p)) continue;
+      const found = new Set(this.mini.search(p, { prefix: false, fuzzy: false, combineWith: `AND` }).map((r) => String(r.id)));
+      phraseCandidates = phraseCandidates ? new Set([...phraseCandidates].filter((id) => found.has(id))) : found;
+    }
+
     if (terms.length > 0) {
       const results = this.mini.search(terms, {
         prefix: true,
@@ -190,8 +266,14 @@ export class SearchEngine {
         combineWith: `AND`,
       });
       for (const r of results) {
+        if (phraseCandidates && !phraseCandidates.has(String(r.id))) continue;
         const doc = this.docs.get(String(r.id));
         if (doc) scored.push({ doc, score: r.score, terms: r.terms });
+      }
+    } else if (phraseCandidates) {
+      for (const id of phraseCandidates) {
+        const doc = this.docs.get(id);
+        if (doc) scored.push({ doc, score: 0, terms: [] });
       }
     } else {
       for (const doc of this.docs.values()) scored.push({ doc, score: 0, terms: [] });
@@ -203,18 +285,11 @@ export class SearchEngine {
       const needles = rawNeedles(req.query);
       const exact = req.textLevel === `isExact`;
       const wanted = exact ? needles : needles.map(fold);
-      scored = scored.filter(({ doc }) => {
-        const raw = squash(doc.name + `\n` + doc.headings.join(`\n`) + `\n` + doc.content);
-        const hay = exact ? raw : fold(raw);
-        return wanted.every((n) => hasWholeWord(hay, n));
-      });
+      scored = scored.filter(({ doc }) => this.containsAll(doc, wanted, !exact, true));
     }
 
     if (phrases.length > 0) {
-      scored = scored.filter(({ doc }) => {
-        const hay = fold(doc.name + `\n` + doc.content);
-        return phrases.every((p) => hay.includes(p));
-      });
+      scored = scored.filter(({ doc }) => this.containsAll(doc, phrases, true, false));
       for (const s of scored) s.terms = [...s.terms, ...phrases];
     }
     return { scored, terms, sort };
@@ -308,6 +383,7 @@ export class SearchEngine {
     const nodes = new Map<string, GraphNode>();
     const edges = new Map<string, GraphEdge>();
     nodes.set(path, { path, level: 0, direction: `center` });
+    let truncated = false;
     let frontier = [path];
     for (let level = 1; level <= levels; level++) {
       const next: string[] = [];
@@ -318,6 +394,10 @@ export class SearchEngine {
         if (useIn) for (const s of this.backlinks.get(p) ?? []) targets.push([s, `in`]);
         for (const [other, dir] of targets) {
           if (other === p) continue;
+          if (!nodes.has(other) && nodes.size >= MAX_GRAPH_NODES) {
+            truncated = true;
+            continue;
+          }
           const from = dir === `out` ? p : other;
           const to = dir === `out` ? other : p;
           edges.set(from + `\u0000` + to, { from, to });
@@ -332,7 +412,7 @@ export class SearchEngine {
       }
       frontier = next;
     }
-    return { nodes: [...nodes.values()], edges: [...edges.values()] };
+    return { nodes: [...nodes.values()], edges: [...edges.values()], truncated };
   }
 
   conditionsMatchCount(conditions: Condition[]): number {

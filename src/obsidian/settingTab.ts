@@ -1,3 +1,4 @@
+import { safeFolder } from "../core/paths";
 import { PluginSettingTab, Setting, Notice, type App } from "obsidian";
 import { setLanguage, t } from "./i18n";
 import type NeedlePlugin from "../main";
@@ -117,7 +118,7 @@ export class NeedleSettingTab extends PluginSettingTab {
           .setPlaceholder(`Needle in a haystack`)
           .setValue(s.favoritesFolder)
           .onChange(async (v) => {
-            s.favoritesFolder = v.trim().replace(/^\/+|\/+$/g, ``) || `Needle in a haystack`;
+            s.favoritesFolder = safeFolder(v, `Needle in a haystack`);
             await this.plugin.saveSettings();
           }),
       );

@@ -1,6 +1,8 @@
 import { groupConditions } from "./query";
 import type { Condition } from "./types";
 
+const NUMBER = /^-?\d+(\.\d+)?$/;
+
 function q(s: string): string {
   return JSON.stringify(s);
 }
@@ -55,9 +57,9 @@ export function toBaseExpression(c: Condition): string | null {
         case `isFalse`:
           return p + ` == false`;
         case `gt`:
-          return p + ` > ` + v;
+          return NUMBER.test(v.trim()) ? p + ` > ` + v.trim() : null;
         case `lt`:
-          return p + ` < ` + v;
+          return NUMBER.test(v.trim()) ? p + ` < ` + v.trim() : null;
         case `before`:
           return `date(` + p + `) < date(` + q(v) + `)`;
         case `after`:
@@ -79,7 +81,7 @@ export function toBaseFile(conditions: Condition[], opts: { name: string; query?
   const skipped: string[] = [];
   const lines: string[] = [];
   if (opts.query && opts.query.trim()) {
-    lines.push(`# Le texte recherche (` + opts.query.trim().replace(/\n/g, ` `) + `) ne peut pas etre exprime dans Bases et n est pas exporte.`);
+    lines.push(`# Le texte recherche (` + opts.query.trim().replace(/[\r\n]+/g, ` `) + `) ne peut pas etre exprime dans Bases et n est pas exporte.`);
   }
   const andItems: string[][] = [];
   for (const clause of clauses) {
@@ -96,7 +98,7 @@ export function toBaseFile(conditions: Condition[], opts: { name: string; query?
     else notExprs.push(e);
   }
   if (notExprs.length) andItems.push([`- not:`, ...notExprs.map((e) => `    - ` + yamlStr(e))]);
-  if (skipped.length) lines.push(`# Lignes non exportables vers Bases : ` + skipped.join(`, `));
+  if (skipped.length) lines.push(`# Lignes non exportables vers Bases : ` + skipped.join(`, `).replace(/[\r\n]+/g, ` `));
   if (andItems.length) {
     lines.push(`filters:`, `  and:`);
     for (const item of andItems) for (const l of item) lines.push(`    ` + l);
