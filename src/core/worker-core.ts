@@ -37,6 +37,7 @@ export class WorkerCore {
   private head = 0;
   private scheduled = false;
   private dirty = false;
+  private flushWaiters: number[] = [];
 
   constructor(
     private readonly post: (msg: FromWorker) => void,
@@ -58,6 +59,10 @@ export class WorkerCore {
       case `clear`:
         this.queue.push(msg);
         this.schedule();
+        return;
+      case `flush`:
+        if (this.pending === 0) this.reply(msg.id, () => true);
+        else this.flushWaiters.push(msg.id);
         return;
       case `ping`:
         this.reply(msg.id, () => true);
@@ -108,6 +113,7 @@ export class WorkerCore {
     if (this.head >= this.queue.length) {
       this.queue = [];
       this.head = 0;
+      for (const id of this.flushWaiters.splice(0)) this.reply(id, () => true);
       if (this.dirty) {
         this.dirty = false;
         this.post({ kind: `idle` });

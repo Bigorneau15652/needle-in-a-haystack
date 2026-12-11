@@ -13,6 +13,8 @@ export interface SearchBackend {
   search(req: SearchRequest): Promise<SearchResponse>;
   matchingPaths(req: SearchRequest): Promise<Set<string>>;
   contentOf(path: string): Promise<string>;
+  /** Se resout quand toutes les modifications envoyees ont ete appliquees. */
+  flush(): Promise<void>;
   /** Appele quand toutes les modifications envoyees ont ete appliquees. */
   onIdle(cb: () => void): void;
   /** Appele si le moteur ne repond plus (processus separe arrete ou bloque). */
@@ -53,6 +55,9 @@ export class LocalBackend implements SearchBackend {
   }
   contentOf(path: string): Promise<string> {
     return Promise.resolve(this.engine.contentOf(path));
+  }
+  flush(): Promise<void> {
+    return Promise.resolve();
   }
   onIdle(): void {
     // les modifications sont appliquees sur le champ : rien a attendre
@@ -161,6 +166,9 @@ export class WorkerBackend implements SearchBackend {
   }
   contentOf(path: string): Promise<string> {
     return this.ask((id) => ({ kind: `content`, id, path }));
+  }
+  async flush(): Promise<void> {
+    await this.ask<boolean>((id) => ({ kind: `flush`, id }));
   }
   onIdle(cb: () => void): void {
     this.idleCb = cb;

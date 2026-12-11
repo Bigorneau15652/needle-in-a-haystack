@@ -38,7 +38,7 @@ export default class NeedlePlugin extends Plugin {
     made.backend.onDead?.(() => this.fallBackToMainThread());
     this.cache = new TextCache(`needle-in-a-haystack:` + this.app.vault.getName());
     await this.cache.open();
-    this.indexer = new VaultIndexer(this.app, this.engine, this.cache, () => this.settings, (p) => this.showProgress(p.done, p.total));
+    this.indexer = new VaultIndexer(this.app, this.engine, this.cache, () => this.settings, (p) => this.showProgress(p.done, p.total), (path) => path === this.favoritesPath());
 
     const factory: HostFactory = (closer) => this.makeHost(closer);
     this.registerView(SEARCH_TYPE, (leaf: WorkspaceLeaf) => new SearchView(leaf, factory));
@@ -76,8 +76,7 @@ export default class NeedlePlugin extends Plugin {
 
   private async start(): Promise<void> {
     await this.indexer.loadCache();
-    await this.indexer.fullScan();
-    this.indexer.refreshAllMeta();
+    await this.runIndexing();
     this.ready = true;
     for (const leaf of this.app.workspace.getLeavesOfType(COMPACT_TYPE)) {
       if (leaf.view instanceof CompactView) leaf.view.refresh();
@@ -86,8 +85,20 @@ export default class NeedlePlugin extends Plugin {
 
   async rebuild(): Promise<void> {
     this.engine.clear();
+    await this.runIndexing();
+  }
+
+  /** Indexe tout le coffre et mesure la duree : lecture des fichiers, puis traitement par le moteur de recherche. */
+  private async runIndexing(): Promise<void> {
+    const t0 = performance.now();
     await this.indexer.fullScan();
     this.indexer.refreshAllMeta();
+    const readMs = performance.now() - t0;
+    await this.engine.flush();
+    const totalMs = performance.now() - t0;
+    const files = this.engine.size;
+    console.log(`Needle : indexation de ${files} fichiers en ${(totalMs / 1000).toFixed(1)} s (lecture et envoi ${(readMs / 1000).toFixed(1)} s, traitement par le moteur ${((totalMs - readMs) / 1000).toFixed(1)} s)`);
+    this.showDone(totalMs);
   }
 
   /** Si le processus separe ne demarre pas ou s arrete, la recherche continue sur le fil principal (plus lent mais complete). */
@@ -237,6 +248,14 @@ export default class NeedlePlugin extends Plugin {
     void this.app.workspace.getLeaf(`tab`).openFile(file);
   }
 
+  private showDone(ms: number): void {
+    if (!this.statusEl) return;
+    if (this.hideTimer !== null) window.clearTimeout(this.hideTimer);
+    const sec = ms < 10_000 ? (ms / 1000).toFixed(1) : String(Math.round(ms / 1000));
+    this.statusEl.setText(`Needle : ` + t(`indexDoneIn`) + ` ` + sec + ` s`);
+    this.hideTimer = window.setTimeout(() => this.statusEl?.setText(``), 10_000);
+  }
+
   private showProgress(done: number, total: number): void {
     if (!this.statusEl) return;
     if (this.hideTimer !== null) {
@@ -244,8 +263,7 @@ export default class NeedlePlugin extends Plugin {
       this.hideTimer = null;
     }
     if (done >= total) {
-      this.statusEl.setText(`Needle : ` + t(`indexDone`));
-      this.hideTimer = window.setTimeout(() => this.statusEl?.setText(``), 4000);
+      this.statusEl.setText(`Needle : ` + t(`indexing`) + `…`);
     } else {
       this.statusEl.setText(`Needle : ` + t(`indexing`) + ` ` + done + `/` + total);
     }
