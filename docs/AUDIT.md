@@ -69,3 +69,11 @@ Pendant l'indexation, une recherche est traitée entre deux tranches de travail 
 Deux essais de réduction de mémoire ont été mesurés puis abandonnés : la compression du texte en mémoire (6 % de gain pour des recherches quatre à cinq fois plus lentes) et la réduction du cache de texte normalisé (aucun gain). La mémoire reste dominée par l'index (environ 230 mégaoctets pour 71 millions de caractères). Elle se trouve désormais dans le processus séparé, donc hors du fil principal. L'enregistrement de l'index sur disque a été écarté : relire un index de cette taille au démarrage bloquerait Obsidian plus longtemps que sa reconstruction en arrière plan.
 
 Sécurité du processus séparé : il n'a accès ni au coffre ni au réseau du plugin, il reçoit uniquement les messages décrits dans `src/core/protocol.ts` et ne peut pas lire de fichier par lui-même. S'il ne démarre pas (par exemple si Obsidian refuse d'exécuter le code) ou s'il s'arrête, le plugin le détecte en moins de huit secondes, bascule sur le fil principal et reconstruit l'index à partir du texte mémorisé. Sur mobile, le processus séparé n'est pas utilisé.
+
+## Mesures en conditions réelles (versions 0.9.0 et 0.10.0)
+
+Ces mesures proviennent d'un coffre réel de 746 fichiers sur un Mac équipé d'une puce M2 (555 notes, 28 PDF pour 63,7 Mo, 5 documents Word pour 14,9 Mo, 5 fichiers Sketchnote, 6 canevas, 1 classeur Excel).
+
+Avec le cache de texte rempli, l'index est prêt en 0,4 seconde au démarrage. Avec le cache vidé, la reconstruction complète lit et extrait 600 fichiers en 2,9 secondes. L'extraction de l'ensemble des PDF représente 7,7 secondes cumulées, réparties sur plusieurs fichiers lus en parallèle. Le PDF le plus lent (un plan de masse de 8,5 Mo) demande 2,3 secondes. Aucun fichier ne pose de problème de durée.
+
+Une première indexation sur ce Mac avait pourtant pris plus de 10 minutes. La cause n'était pas l'indexation : le coffre est stocké dans OneDrive avec le mode « fichiers à la demande », et chaque fichier non encore présent sur le disque devait être téléchargé au moment de sa lecture. Une fois les fichiers rapatriés, la même opération dure quelques secondes. Le rapport d'indexation (réglages du plugin) permet de vérifier ce type de situation : un temps élevé sans fichier lent ni volume important évoque une attente sur le stockage plutôt qu'un calcul.
