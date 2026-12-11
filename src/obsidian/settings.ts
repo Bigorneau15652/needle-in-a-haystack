@@ -1,4 +1,5 @@
 import type { SavedSearch } from "../core/favorites";
+import type { IndexReport } from "../core/report";
 
 export interface NeedleSettings {
   excludedFolders: string[];
@@ -12,6 +13,8 @@ export interface NeedleSettings {
   history: SavedSearch[];
   favoritesFolder: string;
   openInWindow: boolean;
+  /** Dernier rapport d indexation ayant reellement extrait du texte (le plus utile pour comprendre une premiere indexation lente). */
+  lastIndexReport: IndexReport | null;
 }
 
 export const DEFAULT_SETTINGS: NeedleSettings = {
@@ -26,4 +29,5 @@ export const DEFAULT_SETTINGS: NeedleSettings = {
   history: [],
   favoritesFolder: `Needle in a haystack`,
   openInWindow: true,
+  lastIndexReport: null,
 };
