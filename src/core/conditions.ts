@@ -11,6 +11,21 @@ export function makeCondition(field: Field, op: Op, extra: Partial<Condition> = 
   return { id: newId(), field, op, mode, ...extra };
 }
 
+/**
+ * Date complete et plausible (AAAA-MM-JJ, annee a quatre chiffres, jour existant).
+ * Le champ date du navigateur annonce une valeur des le premier chiffre tape dans l annee (0002, 0020, 0202...) :
+ * seule une date complete doit etre enregistree.
+ */
+export function isCompleteDate(v: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m) return false;
+  const y = Number(m[1]);
+  if (y < 1000) return false;
+  const mo = Number(m[2]);
+  const d = new Date(Date.UTC(y, mo - 1, Number(m[3])));
+  return d.getUTCMonth() === mo - 1 && d.getUTCDate() === Number(m[3]);
+}
+
 export function sameCondition(a: Condition, b: Condition): boolean {
   return a.field === b.field && a.op === b.op && (a.key ?? ``) === (b.key ?? ``) && (a.value ?? ``) === (b.value ?? ``) && (a.value2 ?? ``) === (b.value2 ?? ``);
 }

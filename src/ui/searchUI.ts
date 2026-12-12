@@ -1,4 +1,4 @@
-import { cycleMode, moveCondition, removeCondition, setMode, shiftCondition } from "../core/conditions";
+import { cycleMode, isCompleteDate, moveCondition, removeCondition, setMode, shiftCondition } from "../core/conditions";
 import { toBaseFile } from "../core/base";
 import { makeSnippet } from "../core/snippet";
 import { searchKey, type SavedSearch } from "../core/favorites";
@@ -364,9 +364,10 @@ export class SearchUI {
         this.popovers.close();
         return;
       }
-      const update = (patch: Partial<Condition>) => {
+      // redraw = false pour une saisie de valeur : reconstruire la fenetre a chaque chiffre ferait perdre la saisie en cours.
+      const update = (patch: Partial<Condition>, redraw = true) => {
         this.setConditions(this.state.conditions.map((x) => (x.id === id ? { ...x, ...patch } : x)));
-        render();
+        if (redraw) render();
       };
       h(`div`, box, { cls: `needle-pop-title`, text: s(`editCrit`) + ` : ` + fieldLabel(c) });
 
@@ -403,7 +404,11 @@ export class SearchUI {
           const type = kind === `date` ? `date` : kind === `number` || kind === `days` ? `number` : `text`;
           const inp = h(`input`, box, { cls: `needle-pop-input`, attrs: { type, "aria-label": s(`valueLbl`) } });
           inp.value = c.field === `tag` ? (c.value ?? ``).replace(/^#/, ``) : (c.value ?? ``);
-          const apply = () => update({ value: inp.value.trim() });
+          const apply = () => {
+            const v = inp.value.trim();
+            if (kind === `date` && !isCompleteDate(v)) return;
+            update({ value: v }, false);
+          };
           inp.addEventListener(`change`, apply);
           inp.addEventListener(`keydown`, (e) => {
             if (e.key === `Enter`) apply();
@@ -412,7 +417,9 @@ export class SearchUI {
             h(`div`, box, { cls: `needle-pop-hint`, text: s(`and2`) });
             const i2 = h(`input`, box, { cls: `needle-pop-input`, attrs: { type: `date`, "aria-label": s(`valueLbl`) } });
             i2.value = c.value2 ?? ``;
-            i2.addEventListener(`change`, () => update({ value2: i2.value }));
+            i2.addEventListener(`change`, () => {
+              if (isCompleteDate(i2.value)) update({ value2: i2.value }, false);
+            });
           }
         }
       }
