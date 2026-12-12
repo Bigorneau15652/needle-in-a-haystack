@@ -2,6 +2,9 @@ type Dict = Record<string, string>;
 
 const fr: Dict = {
   openSearch: `Ouvrir la recherche`,
+  emptyAction: `Rechercher (Needle)`,
+  setEmptyBtn: `Bouton de recherche sur les nouveaux onglets`,
+  setEmptyBtnDesc: `Ajoute un bouton « Rechercher (Needle) » sur l’écran d’un nouvel onglet vide, à côté de « Nouvelle note » et « Aller au fichier ». Ce bouton n’est pas prévu par Obsidian : il est ajouté en copiant un bouton existant. Désactivez-le s’il s’affiche mal avec votre thème.`,
   openCompact: `Ouvrir le panneau compact dans la barre latérale`,
   exportDone: `Fichier Bases créé`,
   setCompact: `Panneau compact`,
@@ -61,6 +64,9 @@ const fr: Dict = {
 
 const en: Dict = {
   openSearch: `Open search`,
+  emptyAction: `Search (Needle)`,
+  setEmptyBtn: `Search button on new tabs`,
+  setEmptyBtnDesc: `Adds a “Search (Needle)” button to the screen of a new empty tab, next to “New note” and “Go to file”. Obsidian has no interface for this: the button is added by copying an existing one. Turn it off if it looks wrong with your theme.`,
   openCompact: `Open the compact panel in the sidebar`,
   exportDone: `Bases file created`,
   setCompact: `Compact panel`,

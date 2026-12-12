@@ -149,6 +149,17 @@ export class NeedleSettingTab extends PluginSettingTab {
         }),
       );
 
+    new Setting(containerEl)
+      .setName(t(`setEmptyBtn`))
+      .setDesc(t(`setEmptyBtnDesc`))
+      .addToggle((tg) =>
+        tg.setValue(s.emptyStateButton).onChange(async (v) => {
+          s.emptyStateButton = v;
+          await this.plugin.saveSettings();
+          this.plugin.refreshEmptyStateButtons();
+        }),
+      );
+
     const sizeSetting = new Setting(containerEl).setName(`${t(`setPointSize`)} : ${s.graphPointSize} %`).setDesc(t(`setPointSizeDesc`));
     sizeSetting.addSlider((sl) =>
       sl
