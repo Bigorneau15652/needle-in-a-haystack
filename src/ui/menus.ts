@@ -1,4 +1,4 @@
-import { addCondition, makeCondition, removeCondition, removeFamily } from "../core/conditions";
+import { addCondition, isCompleteDate, makeCondition, removeCondition, removeFamily } from "../core/conditions";
 import { fold, stripHash } from "../core/normalize";
 import type { Condition, Field, Op, SearchResponse } from "../core/types";
 import { clear, h, icon } from "./dom";
@@ -224,9 +224,15 @@ function dateRow(box: HTMLElement, ctx: MenuCtx, field: `created` | `modified`, 
   });
   const add = h(`button`, box, { cls: `needle-pop-primary`, text: s(`add`), attrs: { type: `button` } });
   add.addEventListener(`click`, () => {
-    if (!d1.value) return;
+    if (!isCompleteDate(d1.value)) {
+      d1.focus();
+      return;
+    }
     const list = removeFamily(ctx.state().conditions, field);
-    const c = makeCondition(field, op.value as Op, { value: d1.value, ...(op.value === `between` ? { value2: d2.value || d1.value } : {}) });
+    const end = isCompleteDate(d2.value) ? d2.value : d1.value;
+    // dates saisies a l envers : on les remet dans l ordre
+    const [from, to] = end < d1.value ? [end, d1.value] : [d1.value, end];
+    const c = makeCondition(field, op.value as Op, op.value === `between` ? { value: from, value2: to } : { value: d1.value });
     ctx.setConditions(addCondition(list, c));
     close();
   });

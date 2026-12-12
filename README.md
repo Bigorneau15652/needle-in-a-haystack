@@ -6,7 +6,7 @@ Advanced search engine for Obsidian: search by name, content, tag, folder, prope
 
 <p align="center"><img src="assets/logo.svg" alt="Logo Needle in a haystack" width="96"></p>
 
-Licence MIT. Statut : version 0.11.0 (bêta), interface complète disponible. L'audit de performance et de sécurité est dans docs/AUDIT.md.
+Licence MIT. Statut : version 0.11.1 (bêta), interface complète disponible. L'audit de performance et de sécurité est dans docs/AUDIT.md.
 
 ## Installation avec BRAT (français)
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addCondition, cycleMode, makeCondition, normalizeOrder, removeCondition } from "../src/core/conditions";
+import { addCondition, cycleMode, isCompleteDate, makeCondition, normalizeOrder, removeCondition } from "../src/core/conditions";
 import { toBaseFile } from "../src/core/base";
 
 const tag = (v: string, mode: `AND` | `NOT` = `AND`) => makeCondition(`tag`, `is`, { value: v }, mode);
@@ -91,5 +91,15 @@ describe(`modification directe et deplacement des pastilles`, () => {
     expect(ids(moveCondition([a, b, x], a.id, x.id, true))).toEqual([b.id, a.id, x.id]);
     expect(ids(shiftCondition([a, b, x], a.id, 1))).toEqual([b.id, a.id, x.id]);
     expect(ids(shiftCondition([a, b, x], a.id, -1))).toEqual([a.id, b.id, x.id]);
+  });
+});
+
+describe(`isCompleteDate`, () => {
+  it(`refuse les annees a un, deux ou trois chiffres produites pendant la saisie`, () => {
+    for (const v of [`0002-12-10`, `0020-12-10`, `0202-12-10`, `0006-01-09`, ``, `2026-12`, `2026-13-01`, `2026-02-30`]) expect(isCompleteDate(v)).toBe(false);
+  });
+  it(`accepte une date complete et existante`, () => {
+    for (const v of [`2026-12-10`, `1999-01-31`, `2028-02-29`]) expect(isCompleteDate(v)).toBe(true);
+    expect(isCompleteDate(`2027-02-29`)).toBe(false);
   });
 });
