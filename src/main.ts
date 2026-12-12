@@ -1,5 +1,5 @@
 import { safeFolder } from "./core/paths";
-import { addIcon, Component, MarkdownRenderer, Notice, Platform, Plugin, TFile, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
+import { addIcon, Component, MarkdownRenderer, Notice, Platform, Plugin, setIcon, TFile, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
 import { LocalBackend } from "./core/backend";
 import { SearchHub } from "./core/hub";
 import { cleanReport } from "./core/report";
@@ -13,6 +13,7 @@ import { TextCache } from "./obsidian/cache";
 import { setLanguage, t } from "./obsidian/i18n";
 import { VaultIndexer } from "./obsidian/indexer";
 import { createBackend } from "./obsidian/workerFactory";
+import { addEmptyStateAction, removeEmptyStateActions } from "./obsidian/emptyState";
 import { LOGO_ID, LOGO_INNER } from "./obsidian/logo";
 import { NeedleSettingTab } from "./obsidian/settingTab";
 import { DEFAULT_SETTINGS, mergeSettings, type NeedleSettings } from "./obsidian/settings";
@@ -29,6 +30,7 @@ export default class NeedlePlugin extends Plugin {
   private statusEl: HTMLElement | null = null;
   private ready = false;
   private hideTimer: number | null = null;
+  private emptyTimer: number | null = null;
   private readonly bus = createBus();
 
   async onload(): Promise<void> {
@@ -69,7 +71,12 @@ export default class NeedlePlugin extends Plugin {
     // tags, proprietes, titres et liens : mis a jour quand Obsidian a fini d analyser la note
     this.registerEvent(this.app.metadataCache.on(`resolve`, (f) => this.ready && this.indexer.refreshMeta(f)));
 
+    // bouton de recherche sur l ecran des nouveaux onglets vides
+    this.registerEvent(this.app.workspace.on(`active-leaf-change`, () => this.scheduleEmptyStateButtons()));
+    this.registerEvent(this.app.workspace.on(`layout-change`, () => this.scheduleEmptyStateButtons()));
+
     this.app.workspace.onLayoutReady(() => {
+      this.refreshEmptyStateButtons();
       void this.start();
       this.openAtStartup();
     });
@@ -77,8 +84,36 @@ export default class NeedlePlugin extends Plugin {
 
   onunload(): void {
     if (this.hideTimer !== null) window.clearTimeout(this.hideTimer);
+    if (this.emptyTimer !== null) window.clearTimeout(this.emptyTimer);
+    this.forEachEmptyLeaf((root) => removeEmptyStateActions(root));
     this.cache?.close();
     this.engine?.dispose();
+  }
+
+  private forEachEmptyLeaf(fn: (root: HTMLElement) => void): void {
+    this.app.workspace.iterateAllLeaves((leaf) => {
+      if (leaf.view.getViewType() === `empty`) fn(leaf.view.containerEl);
+    });
+  }
+
+  /** Obsidian construit l ecran vide juste apres l evenement : on attend un instant puis on regroupe les appels. */
+  private scheduleEmptyStateButtons(): void {
+    if (this.emptyTimer !== null) window.clearTimeout(this.emptyTimer);
+    this.emptyTimer = window.setTimeout(() => {
+      this.emptyTimer = null;
+      this.refreshEmptyStateButtons();
+    }, 60);
+  }
+
+  /** Ajoute ou retire le bouton sur tous les onglets vides, selon le reglage. */
+  refreshEmptyStateButtons(): void {
+    if (!this.settings.emptyStateButton) {
+      this.forEachEmptyLeaf((root) => removeEmptyStateActions(root));
+      return;
+    }
+    this.forEachEmptyLeaf((root) => {
+      addEmptyStateAction(root, { label: t(`emptyAction`), icon: LOGO_ID, setIcon, onClick: () => this.openSearch() });
+    });
   }
 
   private async start(): Promise<void> {

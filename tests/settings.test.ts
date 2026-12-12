@@ -25,3 +25,12 @@ describe(`reglages : mode d ouverture et taille des points`, () => {
     expect(mergeSettings({ graphPointSize: `x` as never }).graphPointSize).toBe(100);
   });
 });
+
+describe(`bouton de l ecran vide`, () => {
+  it(`est actif par defaut et reste desactivable`, () => {
+    expect(mergeSettings(null).emptyStateButton).toBe(true);
+    expect(mergeSettings({ emptyStateButton: false }).emptyStateButton).toBe(false);
+    expect(mergeSettings({ emptyStateButton: `x` as unknown as boolean }).emptyStateButton).toBe(true);
+  });
+});
+

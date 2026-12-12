@@ -18,6 +18,8 @@ export interface NeedleSettings {
   openMode: OpenMode;
   /** Ouvre la recherche au demarrage d Obsidian. */
   openOnStartup: boolean;
+  /** Affiche un bouton de recherche sur l ecran des nouveaux onglets vides. */
+  emptyStateButton: boolean;
   /** Taille des points du graphique, en pourcentage (100 = taille normale). */
   graphPointSize: number;
   /** Dernier rapport d indexation ayant reellement extrait du texte (le plus utile pour comprendre une premiere indexation lente). */
@@ -37,6 +39,7 @@ export const DEFAULT_SETTINGS: NeedleSettings = {
   favoritesFolder: `Needle in a haystack`,
   openMode: `window`,
   openOnStartup: false,
+  emptyStateButton: true,
   graphPointSize: 100,
   lastIndexReport: null,
 };
@@ -50,5 +53,6 @@ export function mergeSettings(saved: (Partial<NeedleSettings> & { openInWindow?:
   const size = Number(out.graphPointSize);
   out.graphPointSize = Number.isFinite(size) ? Math.max(30, Math.min(200, Math.round(size))) : DEFAULT_SETTINGS.graphPointSize;
   out.openOnStartup = out.openOnStartup === true;
+  out.emptyStateButton = out.emptyStateButton !== false;
   return out;
 }
