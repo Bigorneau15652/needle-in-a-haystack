@@ -15,7 +15,7 @@ import { VaultIndexer } from "./obsidian/indexer";
 import { createBackend } from "./obsidian/workerFactory";
 import { LOGO_ID, LOGO_INNER } from "./obsidian/logo";
 import { NeedleSettingTab } from "./obsidian/settingTab";
-import { DEFAULT_SETTINGS, type NeedleSettings } from "./obsidian/settings";
+import { DEFAULT_SETTINGS, mergeSettings, type NeedleSettings } from "./obsidian/settings";
 import { COMPACT_TYPE, CompactView, GRAPH_TYPE, GraphView, SEARCH_TYPE, SearchModal, SearchView, type HostFactory } from "./obsidian/views";
 
 /** Types que le navigateur integre d Obsidian sait afficher ; les autres s ouvrent avec l application par defaut. */
@@ -69,7 +69,10 @@ export default class NeedlePlugin extends Plugin {
     // tags, proprietes, titres et liens : mis a jour quand Obsidian a fini d analyser la note
     this.registerEvent(this.app.metadataCache.on(`resolve`, (f) => this.ready && this.indexer.refreshMeta(f)));
 
-    this.app.workspace.onLayoutReady(() => void this.start());
+    this.app.workspace.onLayoutReady(() => {
+      void this.start();
+      this.openAtStartup();
+    });
   }
 
   onunload(): void {
@@ -148,6 +151,7 @@ export default class NeedlePlugin extends Plugin {
       openGraph: (path, depth, state) => void this.openGraph(path, depth, state),
       openGraphWindow: Platform.isMobile ? undefined : (path, depth) => void this.openGraphWindow(path, depth),
       bus: this.bus,
+      graphPointScale: () => this.settings.graphPointSize / 100,
       preview: (el, path) => this.preview(el, path),
       exportBase: (content, name) => this.exportBase(content, name),
       detach: (state) => void this.detach(state),
@@ -159,7 +163,11 @@ export default class NeedlePlugin extends Plugin {
   openSearch(state?: UiState): void {
     if (!this.ready && this.engine.size === 0) new Notice(t(`indexing`) + `…`);
     this.indexer.refreshBookmarks();
-    if (this.settings.openInWindow && !Platform.isMobile) {
+    if (this.settings.openMode === `tab`) {
+      void this.openTab(state);
+      return;
+    }
+    if (this.settings.openMode === `window` && !Platform.isMobile) {
       void this.openWindow(state);
       return;
     }
@@ -177,6 +185,29 @@ export default class NeedlePlugin extends Plugin {
     await this.detach(state ?? { query: ``, conditions: [], sort: `relevance`, level: `contains` });
   }
 
+  /** Ouvre la recherche comme une note dans le panneau principal, ou revient sur l onglet deja ouvert. */
+  private async openTab(state?: UiState): Promise<void> {
+    const ws = this.app.workspace;
+    const existing = ws.getLeavesOfType(SEARCH_TYPE)[0];
+    const leaf = existing ?? ws.getLeaf(`tab`);
+    if (!existing || state) {
+      await leaf.setViewState({
+        type: SEARCH_TYPE,
+        active: true,
+        state: state ? { query: state.query, conditions: state.conditions, sort: state.sort, sortDir: state.sortDir, level: state.level } : {},
+      });
+    }
+    void ws.revealLeaf(leaf);
+    leaf.view.containerEl.querySelector<HTMLInputElement>(`.needle-input`)?.focus();
+  }
+
+  /** Au demarrage : ouvre la recherche si le reglage le demande et si elle n est pas deja la (onglet restaure). */
+  private openAtStartup(): void {
+    if (!this.settings.openOnStartup) return;
+    if (this.settings.openMode === `tab` && this.app.workspace.getLeavesOfType(SEARCH_TYPE).length > 0) return;
+    this.openSearch();
+  }
+
   private openPath(path: string, newTab: boolean): void {
     const file = this.app.vault.getFileByPath(path);
     if (!file) {
@@ -190,7 +221,11 @@ export default class NeedlePlugin extends Plugin {
         return;
       }
     }
-    void this.app.workspace.getLeaf(newTab ? `tab` : false).openFile(file);
+    // l onglet de recherche ne doit jamais etre remplace par le fichier ouvert
+    const ws = this.app.workspace;
+    const recent = ws.getMostRecentLeaf(ws.rootSplit);
+    const leaf = newTab || !recent || recent.view.getViewType() === SEARCH_TYPE ? ws.getLeaf(`tab`) : recent;
+    void leaf.openFile(file);
   }
 
   private async openGraph(path: string, depth: number, state: UiState): Promise<void> {
@@ -327,7 +362,7 @@ export default class NeedlePlugin extends Plugin {
 
   async loadSettings(): Promise<void> {
     const saved = (await this.loadData()) as Partial<NeedleSettings> | null;
-    this.settings = { ...DEFAULT_SETTINGS, ...(saved ?? {}) };
+    this.settings = mergeSettings(saved);
     this.settings.history = cleanSaved(this.settings.history);
     this.settings.lastIndexReport = cleanReport(this.settings.lastIndexReport);
     this.settings.favoritesFolder = safeFolder(typeof this.settings.favoritesFolder === `string` ? this.settings.favoritesFolder : ``, DEFAULT_SETTINGS.favoritesFolder);

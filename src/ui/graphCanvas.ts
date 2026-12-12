@@ -14,6 +14,8 @@ export interface CanvasOptions {
   kind: (path: string) => Kind;
   onSelect: (path: string) => void;
   onOpen: (path: string) => void;
+  /** Echelle de la taille des points (1 = normale). */
+  pointScale?: () => number;
 }
 
 function svgEl<K extends keyof SVGElementTagNameMap>(parent: Element, tag: K, attrs: Record<string, string> = {}): SVGElementTagNameMap[K] {
@@ -27,8 +29,9 @@ function shorten(text: string, n = 28): string {
   return text.length > n ? text.slice(0, n - 1) + `…` : text;
 }
 
-function radiusOf(level: number): number {
-  return level === 0 ? 6 : level === 1 ? 4 : 3;
+/** Rayon de base d un point, avant l echelle choisie dans les reglages. */
+function radiusOf(level: number, scale = 1): number {
+  return (level === 0 ? 5 : level === 1 ? 3 : 2.2) * scale;
 }
 
 interface Drawn {
@@ -58,6 +61,7 @@ export class GraphCanvas {
   private pendingSelect: number | null = null;
   private fitTries = 0;
   private empty: HTMLElement | null = null;
+  private scale = 1;
 
   constructor(parent: HTMLElement, private readonly opts: CanvasOptions) {
     this.root = h(`div`, parent, { cls: `needle-gc` });
@@ -163,6 +167,7 @@ export class GraphCanvas {
     this.neighbours.clear();
     this.empty?.remove();
     this.empty = null;
+    this.scale = Math.max(0.3, Math.min(2, this.opts.pointScale?.() ?? 1));
     const nodes: GraphNode[] = [...nb.nodes];
     const edges: GraphEdge[] = [...nb.edges];
     const tagEdges = new Set<string>();
@@ -187,8 +192,8 @@ export class GraphCanvas {
       const dx = b.x - a.x;
       const dy = b.y - a.y;
       const len = Math.hypot(dx, dy) || 1;
-      const ra = radiusOf(a.level) + 1;
-      const rb = radiusOf(b.level) + (isTag ? 1 : 3.2);
+      const ra = radiusOf(a.level, this.scale) + 1;
+      const rb = radiusOf(b.level, this.scale) + (isTag ? 1 : 3 * Math.max(0.6, this.scale));
       const line = svgEl(this.world, `line`, {
         x1: String(a.x + (dx / len) * ra),
         y1: String(a.y + (dy / len) * ra),
@@ -228,7 +233,7 @@ export class GraphCanvas {
     const isTag = p.path.startsWith(`#`);
     const kind: Kind | `tag` = isTag ? `tag` : this.opts.kind(p.path);
     const center = p.level === 0;
-    const r = isTag ? 3.2 : radiusOf(p.level);
+    const r = isTag ? 2.6 * this.scale : radiusOf(p.level, this.scale);
     const g = svgEl(this.world, `g`, {
       class: `needle-gc-node kind-${kind}` + (center ? ` is-center` : ``) + (p.level >= 2 ? ` is-far` : ``) + (isTag ? ` is-tag` : ``),
       transform: `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`,

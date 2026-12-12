@@ -125,14 +125,41 @@ export class NeedleSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName(t(`setOpenWin`))
-      .setDesc(t(`setOpenWinDesc`))
+      .setName(t(`setOpenMode`))
+      .setDesc(t(`setOpenModeDesc`))
+      .addDropdown((d) =>
+        d
+          .addOption(`modal`, t(`modeModal`))
+          .addOption(`window`, t(`modeWindow`))
+          .addOption(`tab`, t(`modeTab`))
+          .setValue(s.openMode)
+          .onChange(async (v) => {
+            s.openMode = v === `modal` || v === `tab` ? v : `window`;
+            await this.plugin.saveSettings();
+          }),
+      );
+
+    new Setting(containerEl)
+      .setName(t(`setStartup`))
+      .setDesc(t(`setStartupDesc`))
       .addToggle((tg) =>
-        tg.setValue(s.openInWindow).onChange(async (v) => {
-          s.openInWindow = v;
+        tg.setValue(s.openOnStartup).onChange(async (v) => {
+          s.openOnStartup = v;
           await this.plugin.saveSettings();
         }),
       );
+
+    const sizeSetting = new Setting(containerEl).setName(`${t(`setPointSize`)} : ${s.graphPointSize} %`).setDesc(t(`setPointSizeDesc`));
+    sizeSetting.addSlider((sl) =>
+      sl
+        .setLimits(30, 200, 10)
+        .setValue(s.graphPointSize)
+        .onChange(async (v) => {
+          s.graphPointSize = v;
+          sizeSetting.setName(`${t(`setPointSize`)} : ${v} %`);
+          await this.plugin.saveSettings();
+        }),
+    );
 
     new Setting(containerEl)
       .setName(t(`setCompact`))

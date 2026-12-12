@@ -1,6 +1,6 @@
 {
   "name": "needle-in-a-haystack",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Moteur de recherche avance pour Obsidian : nom, date, signet, tag, propriete, liens, documents PDF Word Excel.",
   "main": "main.js",
   "scripts": {

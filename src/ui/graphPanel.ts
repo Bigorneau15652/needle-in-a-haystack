@@ -49,6 +49,7 @@ export class GraphPanel {
       kind: (p) => kindOf(this.host.engine.get(p)?.ext ?? extOf(p)),
       onSelect: (p) => this.navigate(p),
       onOpen: (p) => this.host.open(p, false),
+      pointScale: () => this.host.graphPointScale?.() ?? 1,
     });
     this.legend = h(`div`, this.root, { cls: `needle-gp-legend`, attrs: { role: `group`, "aria-label": s(`legendTip`) } });
     this.legend.title = s(`legendTip`);
