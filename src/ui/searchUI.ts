@@ -2,11 +2,12 @@ import { cycleMode, isCompleteDate, moveCondition, removeCondition, setMode, shi
 import { toBaseFile } from "../core/base";
 import { makeSnippet } from "../core/snippet";
 import { searchKey, type SavedSearch } from "../core/favorites";
-import type { Condition, Hit, Mode, Neighborhood, SearchResponse, SortDir, SortKey, TextLevel } from "../core/types";
+import type { Condition, Hit, Mode, SearchResponse, SortDir, SortKey, TextLevel } from "../core/types";
 import { describeShort, describeParts, fieldLabel, readSentence } from "./describe";
 import { clear, h, icon } from "./dom";
-import { renderGraph } from "./graph";
-import type { UiHost, UiState } from "./host";
+import { GraphPanel } from "./graphPanel";
+import { kindOf } from "./graphModel";
+import type { PreviewHandle, UiHost, UiState } from "./host";
 import { buildMenu, MENU_WIDTH, opSelect, opsFor, PopoverHost, valueKind, type FilterKind } from "./menus";
 import { s } from "./strings";
 
@@ -53,8 +54,22 @@ export class SearchUI {
   private hits: Hit[] = [];
   private selected = -1;
   private dragId: string | null = null;
+  private tab: `info` | `preview` = `info`;
+  private viewPath = ``;
+  private listPath = ``;
+  private tabsEl!: HTMLElement;
+  private graphZone!: HTMLElement;
+  private graphBody!: HTMLElement;
+  private graphSummary!: HTMLElement;
+  private graphChevron!: SVGElement;
+  private graphToggle!: HTMLElement;
   private graphOpen = false;
-  private graphDepth = 1;
+  private panel: GraphPanel | null = null;
+  private panelRoot = `\u0000`;
+  private graphHeight = 330;
+  private previewHandle: PreviewHandle | null = null;
+  private previewToken = 0;
+  private busOff: (() => void) | null = null;
   private timer: number | null = null;
   private lastTerms: string[] = [];
 
@@ -67,6 +82,14 @@ export class SearchUI {
     this.run();
     // quand l indexation se termine, la liste affichee est recalculee (la selection est conservee si possible)
     this.unsubscribe = host.engine.onSettled(() => this.run());
+    this.busOff =
+      host.bus?.subscribe({
+        select: (p) => this.showFile(p),
+        dock: () => {
+          this.graphOpen = true;
+          this.applyGraph();
+        },
+      }) ?? null;
   }
 
   focus(): void {
@@ -76,6 +99,9 @@ export class SearchUI {
 
   destroy(): void {
     this.unsubscribe?.();
+    this.busOff?.();
+    this.previewHandle?.dispose();
+    this.panel?.destroy();
     if (this.timer !== null) window.clearTimeout(this.timer);
     this.flushHistory();
     this.popovers.close();
@@ -142,7 +168,10 @@ export class SearchUI {
     this.activeEl = h(`div`, this.root, { cls: `needle-active` });
     const body = h(`div`, this.root, { cls: `needle-main` });
     this.listEl = h(`div`, body, { cls: `needle-list`, attrs: { role: `listbox`, "aria-label": s(`results`) } });
-    this.previewEl = h(`div`, body, { cls: `needle-preview`, attrs: { "aria-label": s(`preview`) } });
+    const right = h(`div`, body, { cls: `needle-right` });
+    this.tabsEl = h(`div`, right, { cls: `needle-rtabs`, attrs: { role: `tablist` } });
+    this.previewEl = h(`div`, right, { cls: `needle-preview` });
+    this.buildGraphZone(right);
     this.footEl = h(`div`, this.root, { cls: `needle-foot` });
     this.renderActive();
     this.renderStar();
@@ -649,7 +678,7 @@ export class SearchUI {
     this.lastTerms = [...new Set(res.hits.flatMap((x) => x.terms))];
     this.selected = this.hits.length > 0 ? 0 : -1;
     this.renderList();
-    this.renderPreview();
+    this.selectionChanged();
     this.renderStar();
     this.scheduleHistory();
     clear(this.footEl);
@@ -730,14 +759,13 @@ export class SearchUI {
     rows[i]?.classList.add(`is-selected`);
     rows[i]?.setAttribute(`aria-selected`, `true`);
     if (scroll) (rows[i] as HTMLElement | undefined)?.scrollIntoView?.({ block: `nearest` });
-    this.renderPreview();
+    this.selectionChanged();
   }
 
   private openSelected(newTab: boolean): void {
     const hit = this.hits[this.selected];
     if (!hit) return;
-    this.host.open(hit.doc.path, newTab);
-    this.host.close?.();
+    this.openPath(hit.doc.path, newTab);
   }
 
   private onKey(e: KeyboardEvent): void {
@@ -756,11 +784,83 @@ export class SearchUI {
     }
   }
 
-  private renderPreview(): void {
-    clear(this.previewEl);
+  private inList(path: string): boolean {
+    return this.hits.some((x) => x.doc.path === path);
+  }
+
+  /** La selection de la liste a change : le volet de droite et le graphique repartent de ce fichier. */
+  private selectionChanged(): void {
     const hit = this.hits[this.selected];
-    const doc = hit ? this.host.engine.get(hit.doc.path) : undefined;
-    if (!hit || !doc) return;
+    this.listPath = hit?.doc.path ?? ``;
+    this.viewPath = this.listPath;
+    this.renderRight();
+    this.syncPanel();
+    this.updateSummary();
+    if (this.listPath) this.host.bus?.emitFocus(this.listPath);
+  }
+
+  /** Affiche un fichier choisi dans le graphique : la liste et la recherche ne changent pas. */
+  private showFile(path: string): void {
+    this.viewPath = path;
+    this.renderRight();
+  }
+
+  private renderRight(): void {
+    this.previewToken++;
+    this.previewHandle?.dispose();
+    this.previewHandle = null;
+    clear(this.previewEl);
+    this.renderTabs();
+    const path = this.viewPath;
+    if (!path) return;
+    if (this.tab === `preview`) this.renderPreviewTab(path);
+    else this.renderInfo(path);
+  }
+
+  private renderTabs(): void {
+    clear(this.tabsEl);
+    if (!this.viewPath) return;
+    for (const [id, label] of [
+      [`info`, s(`tabInfo`)],
+      [`preview`, s(`tabPreview`)],
+    ] as const) {
+      const on = this.tab === id;
+      const b = h(`button`, this.tabsEl, { cls: `needle-rtab` + (on ? ` is-on` : ``), text: label, attrs: { type: `button`, role: `tab`, "aria-selected": String(on) } });
+      b.addEventListener(`click`, () => {
+        if (this.tab === id) return;
+        this.tab = id;
+        this.renderRight();
+      });
+    }
+    h(`span`, this.tabsEl, { cls: `needle-grow` });
+    if (!this.inList(this.viewPath)) h(`span`, this.tabsEl, { cls: `needle-outbadge`, text: s(`outOfList`), title: s(`outOfListTip`) });
+  }
+
+  private openPath(path: string, newTab: boolean): void {
+    this.host.open(path, newTab);
+    this.host.close?.();
+  }
+
+  private renderActions(path: string): void {
+    const acts = h(`div`, this.previewEl, { cls: `needle-prev-actions` });
+    const o1 = h(`button`, acts, { cls: `needle-btn is-primary`, text: s(`open`), attrs: { type: `button` } });
+    o1.addEventListener(`click`, () => this.openPath(path, false));
+    const o2 = h(`button`, acts, { cls: `needle-btn`, text: s(`openTab`), attrs: { type: `button` } });
+    o2.addEventListener(`click`, () => this.openPath(path, true));
+  }
+
+  private renderInfo(path: string): void {
+    const hit = this.hits.find((x) => x.doc.path === path);
+    const doc = this.host.engine.get(path);
+    if (!doc) {
+      const head = h(`div`, this.previewEl, { cls: `needle-prev-head` });
+      const titles = h(`div`, head, { cls: `needle-prev-titles` });
+      h(`div`, titles, { cls: `needle-prev-title`, text: this.nameOf(path) });
+      h(`div`, titles, { cls: `needle-meta`, text: path });
+      h(`div`, this.previewEl, { cls: `needle-empty`, text: s(`notIndexed`) });
+      this.renderActions(path);
+      return;
+    }
     const head = h(`div`, this.previewEl, { cls: `needle-prev-head` });
     h(`span`, head, { cls: `needle-badge kind-` + (BADGE_KIND[doc.ext] ?? `other`), text: BADGES[doc.ext] ?? doc.ext.toUpperCase().slice(0, 5) });
     const titles = h(`div`, head, { cls: `needle-prev-titles` });
@@ -809,58 +909,150 @@ export class SearchUI {
     void this.host.engine.contentOf(doc.path).then((full) => {
       if (!full || !extractBox.isConnected) return;
       h(`div`, extractBox, { cls: `needle-sec`, text: s(`extract`) });
-      const sn = makeSnippet(full, hit.terms.length ? hit.terms : this.lastTerms, 420);
+      const terms = hit && hit.terms.length ? hit.terms : this.lastTerms;
+      const sn = makeSnippet(full, terms, 420);
       appendHighlighted(h(`div`, extractBox, { cls: `needle-extract` }), sn.text, sn.ranges);
     });
-    const acts = h(`div`, this.previewEl, { cls: `needle-prev-actions` });
-    const o1 = h(`button`, acts, { cls: `needle-btn is-primary`, text: s(`open`), attrs: { type: `button` } });
-    o1.addEventListener(`click`, () => this.openSelected(false));
-    const o2 = h(`button`, acts, { cls: `needle-btn`, text: s(`openTab`), attrs: { type: `button` } });
-    o2.addEventListener(`click`, () => this.openSelected(true));
-    this.renderGraphBlock(doc.path);
+    this.renderActions(path);
   }
 
-  private renderGraphBlock(path: string): void {
-    const wrap = h(`div`, this.previewEl, { cls: `needle-gblock` });
-    const head = h(`div`, wrap, { cls: `needle-ghead` });
-    const toggle = h(`button`, head, { cls: `needle-gtoggle`, attrs: { type: `button`, "aria-expanded": String(this.graphOpen) } });
-    icon(toggle, `chevron`, 13).classList.toggle(`is-open`, this.graphOpen);
-    h(`span`, toggle, { text: s(`graphTitle`) });
-    const nb = this.host.engine.neighborhood(path, this.graphDepth);
-    h(`span`, toggle, { cls: `needle-muted`, text: `${s(`level`)} ${this.graphDepth} · ${nb.nodes.length - 1} ${s(`linkedFiles`)}` });
-    toggle.addEventListener(`click`, () => {
-      this.graphOpen = !this.graphOpen;
-      this.renderPreview();
-    });
-    const open = h(`button`, head, { cls: `needle-linkbtn is-accent`, text: s(`openInTab`), attrs: { type: `button` } });
-    open.addEventListener(`click`, () => this.host.openGraph(path, this.graphDepth, this.getState()));
-    if (!this.graphOpen) return;
-    const seg = h(`div`, wrap, { cls: `needle-seg`, attrs: { role: `group`, "aria-label": s(`levels`) } });
-    for (const d of [1, 2, 3]) {
-      const b = h(`button`, seg, { cls: d === this.graphDepth ? `is-on` : ``, text: String(d), attrs: { type: `button`, "aria-pressed": String(d === this.graphDepth) } });
-      b.addEventListener(`click`, () => {
-        this.graphDepth = d;
-        this.renderPreview();
-      });
+  /** Cle du message « aperçu indisponible » pour ce fichier. */
+  private unavailableKey(path: string): string {
+    const doc = this.host.engine.get(path);
+    const ext = (doc?.ext ?? path.slice(path.lastIndexOf(`.`) + 1)).toLowerCase();
+    if (doc && (doc.tags.includes(`excalidraw`) || `excalidraw-plugin` in doc.properties)) return `pvUnavail_excalidraw`;
+    if (ext === `pptx` || ext === `ppt`) return `pvUnavail_pptx`;
+    const k = kindOf(ext);
+    return k === `docx` || k === `xlsx` || k === `sketch` || k === `canvas` ? `pvUnavail_` + k : `pvUnavail_other`;
+  }
+
+  private renderUnavailable(box: HTMLElement, path: string, key: string): void {
+    clear(box);
+    const card = h(`div`, box, { cls: `needle-pv-none` });
+    h(`div`, card, { cls: `needle-pv-none-title`, text: s(key) });
+    h(`div`, card, { cls: `needle-muted`, text: s(`pvUnavailHint`) });
+    const b = h(`button`, card, { cls: `needle-btn`, text: s(`openDefault`), attrs: { type: `button` } });
+    b.addEventListener(`click`, () => this.host.open(path, false));
+  }
+
+  private renderPreviewTab(path: string): void {
+    const box = h(`div`, this.previewEl, { cls: `needle-pv` });
+    const token = this.previewToken;
+    const unavailable = this.unavailableKey(path);
+    const doc = this.host.engine.get(path);
+    const ext = (doc?.ext ?? ``).toLowerCase();
+    const readable = ext === `md` || ext === `pdf` || kindOf(ext) === `img`;
+    if (!this.host.preview || !readable || unavailable === `pvUnavail_excalidraw`) {
+      this.renderUnavailable(box, path, unavailable);
+      return;
     }
-    const box = h(`div`, wrap, { cls: `needle-gbox` });
-    this.drawGraph(box, nb);
+    const loading = h(`div`, box, { cls: `needle-pv-loading needle-muted`, text: s(`previewLoading`) });
+    const target = h(`div`, box, { cls: `needle-pv-target markdown-rendered` });
+    this.host
+      .preview(target, path)
+      .then((handle) => {
+        if (token !== this.previewToken) {
+          handle?.dispose();
+          return;
+        }
+        loading.remove();
+        if (handle) this.previewHandle = handle;
+        else this.renderUnavailable(box, path, ext === `md` ? `pvUnavail_big` : unavailable);
+      })
+      .catch(() => {
+        if (token === this.previewToken) this.renderUnavailable(box, path, unavailable);
+      });
   }
 
-  private drawGraph(box: HTMLElement, nb: Neighborhood): void {
-    void this.host.engine.matchingPaths({ query: this.state.query, conditions: this.state.conditions }).then((matches) => {
-      if (!box.isConnected) return;
-      renderGraph(box, nb, {
-        width: 480,
-        height: 300,
-        matches,
-        label: this.nameOf,
-        onSelect: (p) => {
-          const i = this.hits.findIndex((x) => x.doc.path === p);
-          if (i >= 0) this.choose(i, true);
-        },
-        onOpen: (p) => this.host.open(p, false),
-      });
+  /** Zone du graphique : barre toujours visible sous le volet, graphique deplie a la demande. */
+  private buildGraphZone(parent: HTMLElement): void {
+    this.graphZone = h(`div`, parent, { cls: `needle-gzone` });
+    const grip = h(`div`, this.graphZone, { cls: `needle-gzone-grip`, title: s(`graphResize`) });
+    this.bindGrip(grip, parent);
+    const bar = h(`div`, this.graphZone, { cls: `needle-gbar` });
+    this.graphToggle = h(`button`, bar, { cls: `needle-gtoggle`, attrs: { type: `button`, "aria-expanded": `false` } });
+    this.graphChevron = icon(this.graphToggle, `chevron`, 13);
+    h(`span`, this.graphToggle, { cls: `needle-gtitle`, text: s(`graphTitle`) });
+    this.graphSummary = h(`span`, this.graphToggle, { cls: `needle-muted needle-gsummary` });
+    this.graphToggle.addEventListener(`click`, () => {
+      this.graphOpen = !this.graphOpen;
+      this.applyGraph();
     });
+    if (this.host.openGraphWindow) {
+      const f = h(`button`, bar, { cls: `needle-linkbtn`, text: s(`graphFloat`), title: s(`graphFloatTip`), attrs: { type: `button` } });
+      f.addEventListener(`click`, () => this.floatGraph());
+    }
+    const t = h(`button`, bar, { cls: `needle-linkbtn is-accent`, text: s(`graphTab`), title: s(`openInTab`), attrs: { type: `button` } });
+    t.addEventListener(`click`, () => {
+      const path = this.panel?.currentPath || this.viewPath;
+      if (path) this.host.openGraph(path, this.panel?.getDepth() ?? 1, this.getState());
+    });
+    this.graphBody = h(`div`, this.graphZone, { cls: `needle-gbody needle-hidden` });
+    this.graphBody.style.setProperty(`--needle-gh`, `${this.graphHeight}px`);
+  }
+
+  private bindGrip(grip: HTMLElement, right: HTMLElement): void {
+    let start: { y: number; h: number } | null = null;
+    grip.addEventListener(`pointerdown`, (ev) => {
+      start = { y: ev.clientY, h: this.graphHeight };
+      grip.setPointerCapture(ev.pointerId);
+    });
+    grip.addEventListener(`pointermove`, (ev) => {
+      if (!start) return;
+      const max = Math.max(160, right.clientHeight * 0.75);
+      this.graphHeight = Math.round(Math.max(140, Math.min(max, start.h + (start.y - ev.clientY))));
+      this.graphBody.style.setProperty(`--needle-gh`, `${this.graphHeight}px`);
+    });
+    const end = () => {
+      start = null;
+    };
+    grip.addEventListener(`pointerup`, end);
+    grip.addEventListener(`pointercancel`, end);
+  }
+
+  private applyGraph(): void {
+    this.graphBody.classList.toggle(`needle-hidden`, !this.graphOpen);
+    this.graphZone.classList.toggle(`is-open`, this.graphOpen);
+    this.graphToggle.setAttribute(`aria-expanded`, String(this.graphOpen));
+    this.graphToggle.title = this.graphOpen ? s(`graphFold`) : s(`graphUnfold`);
+    this.graphChevron.classList.toggle(`is-open`, this.graphOpen);
+    if (this.graphOpen && !this.panel) {
+      this.panel = new GraphPanel(this.graphBody, this.host, {
+        onNavigate: (p) => this.showFile(p),
+        onInfo: (info) => {
+          this.graphSummary.textContent = `${s(`level`)} ${info.depth} · ${info.linked} ${s(`linkedFiles`)}`;
+        },
+      });
+      this.panelRoot = `\u0000`;
+    }
+    this.syncPanel();
+  }
+
+  private syncPanel(): void {
+    if (!this.graphOpen || !this.panel) return;
+    if (this.panelRoot !== this.listPath) {
+      this.panelRoot = this.listPath;
+      this.panel.setRoot(this.listPath);
+    }
+  }
+
+  /** Resume affiche dans la barre quand le graphique est replie. */
+  private updateSummary(): void {
+    if (this.graphOpen && this.panel) return;
+    const path = this.listPath;
+    if (!path) {
+      this.graphSummary.textContent = ``;
+      return;
+    }
+    const nb = this.host.engine.neighborhood(path, 1);
+    this.graphSummary.textContent = `${s(`level`)} 1 · ${nb.nodes.length - 1} ${s(`linkedFiles`)}`;
+  }
+
+  private floatGraph(): void {
+    const path = this.panel?.currentPath || this.viewPath;
+    if (!path || !this.host.openGraphWindow) return;
+    this.host.openGraphWindow(path, this.panel?.getDepth() ?? 1);
+    this.graphOpen = false;
+    this.applyGraph();
   }
 }

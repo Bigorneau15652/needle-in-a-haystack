@@ -1,11 +1,13 @@
 import { safeFolder } from "./core/paths";
-import { addIcon, Notice, Platform, Plugin, TFile, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
+import { addIcon, Component, MarkdownRenderer, Notice, Platform, Plugin, TFile, type TAbstractFile, type WorkspaceLeaf } from "obsidian";
 import { LocalBackend } from "./core/backend";
 import { SearchHub } from "./core/hub";
 import { cleanReport } from "./core/report";
 import { cleanSaved, FAVORITES_FILE, parseFavorites, pushHistory, serializeFavorites, type SavedSearch } from "./core/favorites";
 import { describeShort } from "./ui/describe";
-import type { UiHost, UiState } from "./ui/host";
+import { createBus } from "./ui/bus";
+import { kindOf } from "./ui/graphModel";
+import type { PreviewHandle, UiHost, UiState } from "./ui/host";
 import { s as ui } from "./ui/strings";
 import { TextCache } from "./obsidian/cache";
 import { setLanguage, t } from "./obsidian/i18n";
@@ -27,6 +29,7 @@ export default class NeedlePlugin extends Plugin {
   private statusEl: HTMLElement | null = null;
   private ready = false;
   private hideTimer: number | null = null;
+  private readonly bus = createBus();
 
   async onload(): Promise<void> {
     await this.loadSettings();
@@ -143,6 +146,9 @@ export default class NeedlePlugin extends Plugin {
       renameFavorite: (oldName, newName) => this.updateFavorites((list) => (list.some((x) => x.name === newName) ? list : list.map((x) => (x.name === oldName ? { ...x, name: newName } : x)))),
       open: (path, newTab) => this.openPath(path, newTab),
       openGraph: (path, depth, state) => void this.openGraph(path, depth, state),
+      openGraphWindow: Platform.isMobile ? undefined : (path, depth) => void this.openGraphWindow(path, depth),
+      bus: this.bus,
+      preview: (el, path) => this.preview(el, path),
       exportBase: (content, name) => this.exportBase(content, name),
       detach: (state) => void this.detach(state),
       close: closer,
@@ -191,6 +197,49 @@ export default class NeedlePlugin extends Plugin {
     const leaf = this.app.workspace.getLeaf(`tab`);
     await leaf.setViewState({ type: GRAPH_TYPE, active: true, state: { path, depth, query: state.query, conditions: state.conditions } });
     void this.app.workspace.revealLeaf(leaf);
+  }
+
+  /** Graphique des liens dans sa propre fenetre, sur le meme ecran que la fenetre Obsidian active. */
+  private async openGraphWindow(path: string, depth: number): Promise<void> {
+    const w = typeof activeWindow !== `undefined` ? activeWindow : window;
+    const width = Math.min(900, Math.max(560, w.outerWidth - 240));
+    const height = Math.min(660, Math.max(420, w.outerHeight - 200));
+    const x = Math.round(w.screenX + (w.outerWidth - width) / 2);
+    const y = Math.round(w.screenY + (w.outerHeight - height) / 2);
+    const leaf = this.app.workspace.openPopoutLeaf({ x, y, size: { width, height } });
+    await leaf.setViewState({ type: GRAPH_TYPE, active: true, state: { path, depth, query: ``, conditions: [], floating: true } });
+  }
+
+  /** Apercu lisible par Obsidian : note rendue en mode lecture, PDF, image. Null pour les autres types. */
+  private async preview(el: HTMLElement, path: string): Promise<PreviewHandle | null> {
+    const file = this.app.vault.getFileByPath(path);
+    if (!file) return null;
+    const ext = file.extension.toLowerCase();
+    const comp = new Component();
+    comp.load();
+    const fail = (): null => {
+      comp.unload();
+      return null;
+    };
+    try {
+      if (ext === `md`) {
+        if (file.stat.size > 1_500_000) return fail();
+        await MarkdownRenderer.render(this.app, await this.app.vault.cachedRead(file), el, path, comp);
+      } else if (kindOf(ext) === `img`) {
+        const img = el.ownerDocument.createElement(`img`);
+        img.src = this.app.vault.getResourcePath(file);
+        img.alt = file.basename;
+        img.className = `needle-pv-img`;
+        el.appendChild(img);
+      } else if (ext === `pdf` && !/[[\]|#^]/.test(path)) {
+        await MarkdownRenderer.render(this.app, `![[` + path + `]]`, el, path, comp);
+      } else {
+        return fail();
+      }
+    } catch {
+      return fail();
+    }
+    return { dispose: () => comp.unload() };
   }
 
   private async detach(state: UiState): Promise<void> {

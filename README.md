@@ -6,7 +6,7 @@ Advanced search engine for Obsidian: search by name, content, tag, folder, prope
 
 <p align="center"><img src="assets/logo.svg" alt="Logo Needle in a haystack" width="96"></p>
 
-Licence MIT. Statut : version 0.11.1 (bêta), interface complète disponible. L'audit de performance et de sécurité est dans docs/AUDIT.md.
+Licence MIT. Statut : version 0.12.0 (bêta), interface complète disponible. L'audit de performance et de sécurité est dans docs/AUDIT.md.
 
 ## Installation avec BRAT (français)
 
@@ -25,7 +25,9 @@ Sous la barre, la ligne de critères démarre vide. Le bouton « + Nouveau » pr
 
 Le triangle à droite de la barre de saisie liste les favoris puis les dix dernières recherches, avec leurs critères. L'étoile enregistre la recherche en favori sous un nom. Les favoris sont rangés dans un seul fichier, `Recherches.md`, dans le dossier choisi dans les réglages du plugin (« Needle in a haystack » par défaut).
 
-Sous l'aperçu d'un résultat, le graphique des liens montre les notes liées (niveau 1, 2 ou 3), même si elles ne contiennent pas le mot recherché. Il peut s'ouvrir dans un onglet. Le bouton d'icône en haut à droite détache la recherche dans une fenêtre indépendante, que vous pouvez déplacer sur un autre écran.
+Le volet de droite propose deux onglets : « Informations » (dates, propriétés, liens, extrait) et « Aperçu » (note rendue en mode lecture, PDF, image). Pour les autres types de fichiers, un message du type « Aperçu de fichier Excel indisponible » s'affiche.
+
+Sous ce volet, la barre « Graphique des liens » reste toujours visible. Le graphique est replié à chaque nouvelle ouverture de la recherche, puis il reste déplié tant que vous ne le refermez pas. Il montre les fichiers liés (niveau 1, 2 ou 3), même s'ils ne contiennent pas le mot recherché, sous forme de petits points colorés selon le type de fichier : note, PDF, Word, Excel, image, canevas, Sketchnote. Ctrl + molette, les boutons ou le curseur de zoom agrandissent la vue, un glisser la déplace, comme dans le graphique d'Obsidian. Un clic sur un nom de la légende n'affiche que ce type de fichier, Ctrl + clic en ajoute ou en retire un. Un clic sur un point le sélectionne et recentre le graphique sans modifier la liste ni la recherche, un double-clic ouvre le fichier, et les flèches arrière et avant reviennent sur les fichiers visités. Le graphique peut s'ouvrir dans un onglet ou dans une fenêtre flottante que vous pouvez déplacer sur un autre écran. Le bouton d'icône en haut à droite détache la recherche dans une fenêtre indépendante, que vous pouvez déplacer sur un autre écran.
 
 Le panneau compact remplace la recherche de base : lancez la commande « Ouvrir le panneau compact » (ou le bouton dans les réglages du plugin) et, si vous le souhaitez, désactivez le plugin de base « Recherche » dans Paramètres, Plugins de base.
 
@@ -41,7 +43,7 @@ Lors de la première indexation sur un ordinateur, le plugin lit tous les fichie
 2. In BRAT settings, click "Add beta plugin" and enter `Bigorneau15652/needle-in-a-haystack`.
 3. Enable "Needle in a haystack" in Settings, Community plugins.
 
-Features: criteria chips (turn on or off, AND/OR/EXCLUDE), "+ New" menu, sort, criterion editor (AND/OR/NOT, comparison, value), drag and drop ordering, text comparison levels, latest searches and favorites in one Markdown file, `.base` export, link graph (1 to 3 levels), detachable window and compact sidebar panel. The interface follows the Obsidian language (French or English).
+Features: criteria chips (turn on or off, AND/OR/EXCLUDE), "+ New" menu, sort, criterion editor (AND/OR/NOT, comparison, value), drag and drop ordering, text comparison levels, latest searches and favorites in one Markdown file, `.base` export, Information and Preview tabs, zoomable link graph (1 to 3 levels, colours by file type, type filter, history arrows, floating window), detachable window and compact sidebar panel. The interface follows the Obsidian language (French or English).
 
 ## Installation manuelle
 
