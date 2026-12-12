@@ -152,7 +152,7 @@ export class GraphView extends ItemView {
   async setState(state: unknown, result: { history: boolean }): Promise<void> {
     const st = state as Partial<GraphState> | null;
     if (st && typeof st.path === `string`) {
-      this.state = { path: st.path, depth: st.depth ?? 1, query: st.query ?? ``, conditions: (st.conditions ?? []) };
+      this.state = { path: st.path, depth: st.depth ?? 1, query: st.query ?? ``, conditions: st.conditions ?? [], floating: st.floating === true };
       this.ui?.setState(this.state);
     }
     await super.setState(state, result);
@@ -161,7 +161,12 @@ export class GraphView extends ItemView {
   async onOpen(): Promise<void> {
     this.contentEl.empty();
     this.contentEl.addClass(`needle-view`);
-    this.ui = new GraphUI(this.contentEl, this.makeHost(), this.state);
+    const host = this.makeHost();
+    this.ui = new GraphUI(this.contentEl, host, this.state, () => {
+      // « Replacer » : on ferme la fenetre et le graphique revient sous le volet de recherche
+      host.bus?.emitDock();
+      this.leaf.detach();
+    });
   }
 
   async onClose(): Promise<void> {
