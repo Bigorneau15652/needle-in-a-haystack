@@ -1,7 +1,7 @@
 {
   "id": "needle-in-a-haystack",
   "name": "Needle in a haystack",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "minAppVersion": "1.5.7",
   "description": "Search your vault by title, tag, bookmark, folder, date, property and links, and inside PDF, Word and Excel files, with a visual criteria builder.",
   "author": "Bigorneau15652",

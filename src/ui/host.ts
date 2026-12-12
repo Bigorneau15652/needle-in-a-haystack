@@ -46,6 +46,8 @@ export interface UiHost {
   /** Graphique dans sa propre fenetre ; absent si l hote ne sait pas le faire (mobile). */
   openGraphWindow?: (path: string, depth: number) => void;
   bus?: GraphBus;
+  /** Echelle de la taille des points du graphique (1 = normale). */
+  graphPointScale?: () => number;
   /**
    * Apercu du fichier dans l element donne (note rendue, PDF, image).
    * Renvoie null si ce type de fichier n a pas d apercu.

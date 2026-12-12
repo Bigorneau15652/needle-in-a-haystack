@@ -6,7 +6,7 @@ Advanced search engine for Obsidian: search by name, content, tag, folder, prope
 
 <p align="center"><img src="assets/logo.svg" alt="Logo Needle in a haystack" width="96"></p>
 
-Licence MIT. Statut : version 0.12.0 (bêta), interface complète disponible. L'audit de performance et de sécurité est dans docs/AUDIT.md.
+Licence MIT. Statut : version 0.13.0 (bêta), interface complète disponible. L'audit de performance et de sécurité est dans docs/AUDIT.md.
 
 ## Installation avec BRAT (français)
 
@@ -28,6 +28,8 @@ Le triangle à droite de la barre de saisie liste les favoris puis les dix derni
 Le volet de droite propose deux onglets : « Informations » (dates, propriétés, liens, extrait) et « Aperçu » (note rendue en mode lecture, PDF, image). Pour les autres types de fichiers, un message du type « Aperçu de fichier Excel indisponible » s'affiche.
 
 Sous ce volet, la barre « Graphique des liens » reste toujours visible. Le graphique est replié à chaque nouvelle ouverture de la recherche, puis il reste déplié tant que vous ne le refermez pas. Il montre les fichiers liés (niveau 1, 2 ou 3), même s'ils ne contiennent pas le mot recherché, sous forme de petits points colorés selon le type de fichier : note, PDF, Word, Excel, image, canevas, Sketchnote. Ctrl + molette, les boutons ou le curseur de zoom agrandissent la vue, un glisser la déplace, comme dans le graphique d'Obsidian. Un clic sur un nom de la légende n'affiche que ce type de fichier, Ctrl + clic en ajoute ou en retire un. Un clic sur un point le sélectionne et recentre le graphique sans modifier la liste ni la recherche, un double-clic ouvre le fichier, et les flèches arrière et avant reviennent sur les fichiers visités. Le graphique peut s'ouvrir dans un onglet ou dans une fenêtre flottante que vous pouvez déplacer sur un autre écran. Le bouton d'icône en haut à droite détache la recherche dans une fenêtre indépendante, que vous pouvez déplacer sur un autre écran.
+
+Dans les réglages du plugin, la ligne « Ouvrir la recherche dans » propose trois modes : « Fenêtre flottante au centre d'Obsidian », « Fenêtre séparée » (déplaçable sur un autre écran, mode par défaut sur ordinateur) et « Onglet Obsidian » (panneau principal). En mode onglet, la recherche se comporte comme une note : vous pouvez la déplacer où vous voulez, elle est rouverte automatiquement avec Obsidian si vous l'avez laissée ouverte, et l'icône ou la commande ramène sur l'onglet existant plutôt que d'en créer un second. Un fichier ouvert depuis la recherche s'ouvre dans un autre onglet et ne remplace jamais l'onglet de recherche. La case « Ouvrir la recherche au démarrage d'Obsidian » l'ouvre à chaque lancement, même si vous l'aviez fermée. Un curseur « Taille des points du graphique » (de 30 à 200 %, 100 % par défaut) règle la taille des points du graphique des liens.
 
 Le panneau compact remplace la recherche de base : lancez la commande « Ouvrir le panneau compact » (ou le bouton dans les réglages du plugin) et, si vous le souhaitez, désactivez le plugin de base « Recherche » dans Paramètres, Plugins de base.
 
